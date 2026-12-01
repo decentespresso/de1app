@@ -2227,17 +2227,37 @@ proc decaid_download_dir {platform} {
 	return /tmp
 }
 
+# APKs before 1.46.1.217 (patch 09) have no FileProvider or REQUEST_INSTALL_PACKAGES, so Android silently drops our
+# install intent. Our own provider authorities are always visible to us, so its presence identifies a capable APK.
+proc decaid_android_can_install_apk {} {
+	if {[catch {borg providerinfo} providers]} { return 0 }
+	return [expr {"com.decentespresso.de1app.fileprovider" in $providers}]
+}
+
 proc decaid_install {} {
 	if {[ifexists ::decaid_install_busy 0]} { return }
-	set ::decaid_install_busy 1
 	set platform [decaid_platform]
 	set asset [decaid_asset_name $platform $::tcl_platform(machine)]
+	if {$platform eq "android" && ![decaid_android_can_install_apk]} {
+		# hand the download to the browser, which is allowed to install APKs
+		msg -NOTICE "Decaid install: this APK can't install apps, opening [decaid_download_url $asset] in the browser"
+		if {[catch {borg activity android.intent.action.VIEW [decaid_download_url $asset]} err]} {
+			msg -ERROR "Decaid install: couldn't open the browser: $err"
+			decaid_set_status [translate "Install failed"]
+		} else {
+			decaid_set_status [translate "See browser"]
+		}
+		set ::decaid_installed_checked 0
+		after 15000 {decaid_set_status ""}
+		return
+	}
+	set ::decaid_install_busy 1
 	set file [file join [decaid_download_dir $platform] $asset]
 	msg -NOTICE "Decaid install: downloading [decaid_download_url $asset] to '$file'"
 	set failed [catch {
 		decaid_set_status [translate "Downloading"]
 		decaid_download [decaid_download_url $asset] $file
-		decaid_set_status [translate "Installing Decaid"]
+		decaid_set_status [translate "Installing"]
 		decaid_install_file $platform $file
 	} err]
 	set ::decaid_install_busy 0
@@ -2245,14 +2265,15 @@ proc decaid_install {} {
 	if {!$failed} {
 		msg -NOTICE "Decaid install: done"
 		if {$platform eq "android"} {
-			# Android's installer takes over from here; the link hides once the package shows up
-			decaid_set_status [translate "Finish installing Decaid on screen"]
+			# Android's installer takes over from here; the link hides once the package shows up.
+			# The status replaces the link text, so every status must stay as short as "[install Decaid]".
+			decaid_set_status [translate "Installing"]
 		} else {
-			decaid_set_status [translate "Decaid installed"]
+			decaid_set_status [translate "Installed"]
 		}
 	} else {
 		msg -ERROR "Decaid install failed: $err"
-		decaid_set_status [translate "Decaid install failed"]
+		decaid_set_status [translate "Install failed"]
 	}
 	after 15000 {decaid_set_status ""}
 }

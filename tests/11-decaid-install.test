@@ -18,6 +18,7 @@ load_procs [file join $root de1plus utils.tcl] {
     decaid_platform decaid_asset_name decaid_download_url decaid_env decaid_home decaid_windows_install_dir
     decaid_marker_file decaid_marker_executable decaid_app_candidates decaid_check_installed decaid_is_installed
     decaid_install_link_text decaid_ps_quote decaid_install_confirmed decaid_android_sdk
+    decaid_android_can_install_apk decaid_install decaid_set_status
 }
 set ::decaid_android_min_sdk 28
 load_procs [file join $root de1plus updater.tcl] {read_file osbuildinfo_as_dict}
@@ -153,6 +154,29 @@ test confirm-choice {only the first button (Install) starts the install} -body {
     decaid_install_confirmed 1
     lappend a $::started
 } -cleanup {rename after {}; rename real_after after} -result {0 0 1}
+
+test old-apk-uses-browser {an APK without our FileProvider opens the download in the browser instead} -setup {
+    set ::android 1; set ::iwish 0; set ::opened {}
+    rename after real_after
+    proc after {args} {}
+    proc borg {cmd args} {
+        switch -- $cmd {
+            providerinfo { return $::test_providers }
+            activity { lappend ::opened $args; return }
+        }
+        error "unexpected borg $cmd"
+    }
+} -body {
+    set ::test_providers {com.android.contacts com.google.android.gms.chimera}
+    set r [decaid_android_can_install_apk]
+    decaid_install
+    lappend r $::opened $::decaid_install_status [ifexists ::decaid_install_busy 0]
+    set ::test_providers {com.android.contacts com.decentespresso.de1app.fileprovider}
+    lappend r [decaid_android_can_install_apk]
+} -cleanup {
+    rename borg {}; rename after {}; rename real_after after
+    unset -nocomplain ::android ::iwish ::opened ::test_providers ::decaid_install_status
+} -result {0 {{android.intent.action.VIEW https://github.com/decentespresso/decaid/releases/latest/download/decaid-android-latest.apk}} {See browser} 0 1}
 
 test ps-quote {PowerShell literals escape single quotes} -body {
     decaid_ps_quote {C:\Users\O'Brien\x.zip}
