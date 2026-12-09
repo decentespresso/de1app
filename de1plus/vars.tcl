@@ -2508,6 +2508,10 @@ proc highlight_extension {} {
 	foreach {name value} { "Version:" version "Author:" author "Contact:" contact "\n" description} {
 		set conf [set ::plugins::${plugin}::${value}]
 		if { $conf != {} } {
+			if {$value eq "description"} {
+				# extension descriptions are English text written by each extension's author
+				set conf [translate $conf]
+			}
 			append description "[translate $name] $conf\n"
 		}
 	}
@@ -2563,7 +2567,8 @@ proc fill_extensions_listbox {} {
 		}
 		
 		if { [info exists ::plugins::${plugin}::name ] && [subst \$::plugins::${plugin}::name] ne "" } {
-			set plugin_name [subst \$::plugins::${plugin}::name]
+			# a display name set by the extension is English text; a bare folder name (e.g. DYE) is not translated
+			set plugin_name [translate [subst \$::plugins::${plugin}::name]]
 		} else {
 			set plugin_name $plugin
 		}

@@ -758,12 +758,12 @@ add_de1_rich_text "off espresso" 690 330 [list left none] 1 1 70 $::background_c
 
 set flush_btns ""
 lappend flush_btns \
-	[list -text "Temp" -font "Inter-Bold18" -foreground $::dataline_label_color  ] \
+	[list -text [translate "Temp"] -font "Inter-Bold18" -foreground $::dataline_label_color  ] \
 	[list -text " " -font "Inter-Bold18"] \
 	[list -text {[lindex [return_temperature_measurement_no_unit [watertemp] 1 1] 0]} -font "mono12" -foreground $::dataline_data_color   ] \
 	[list -text {[lindex [return_temperature_measurement_no_unit [watertemp] 1 1] 1]} -font "mono8" -foreground $::dataline_data_color   ] \
 	[list -text "    " -font "Inter-SemiBold18"] \
-	[list -text "Flow" -font "Inter-Bold18" -foreground $::dataline_label_color  ] \
+	[list -text [translate "Flow"] -font "Inter-Bold18" -foreground $::dataline_label_color  ] \
 	[list -text " " -font "Inter-Bold18"] \
 	[list -text {[round_to_integer $::settings(flush_flow)]} -font "mono12" -foreground $::dataline_data_color  ] \
 	[list -text {[translate ml/s]} -font "mono8" -foreground $::dataline_data_color  ] 
@@ -773,17 +773,17 @@ add_de1_rich_text "hotwaterrinse_zoomed" 50 330 left 1 2 65 $::background_color 
 
 set water_btns ""
 lappend water_btns \
-	[list -text "Temp" -font "Inter-Bold18" -foreground $::dataline_label_color  ] \
+	[list -text [translate "Temp"] -font "Inter-Bold18" -foreground $::dataline_label_color  ] \
 	[list -text " " -font "Inter-Bold18"] \
 	[list -text {[lindex [return_temperature_measurement_no_unit [setting_water_temperature] 1 1] 0]} -font "mono12" -foreground $::dataline_data_color   ] \
 	[list -text {[lindex [return_temperature_measurement_no_unit [setting_water_temperature] 1 1] 1]} -font "mono8" -foreground $::dataline_data_color   ] \
 	[list -text "    " -font "Inter-SemiBold18"] \
-	[list -text "Flow" -font "Inter-Bold18" -foreground $::dataline_label_color  ] \
+	[list -text [translate "Flow"] -font "Inter-Bold18" -foreground $::dataline_label_color  ] \
 	[list -text " " -font "Inter-Bold18"] \
 	[list -text {[round_to_integer $::settings(hotwater_flow)]} -font "mono12" -foreground $::dataline_data_color  ] \
 	[list -text {[translate ml/s]} -font "mono8" -foreground $::dataline_data_color  ] \
 	[list -text "    " -font "Inter-SemiBold18"] \
-	[list -text "Volume" -font "Inter-Bold18" -foreground $::dataline_label_color  ] \
+	[list -text [translate "Volume"] -font "Inter-Bold18" -foreground $::dataline_label_color  ] \
 	[list -text " " -font "Inter-Bold18"] \
 	[list -text {[round_to_integer $::settings(water_volume)]} -font "mono12" -foreground $::dataline_data_color   ] \
 	[list -text [translate "ml"] -font "mono8"  -foreground $::dataline_data_color ] 
@@ -898,17 +898,17 @@ proc streamline_steam_mode_changed {} {
 
 set steam_btns ""
 lappend steam_btns \
-	[list -text "Temp" -font "Inter-Bold18" -foreground $::dataline_label_color  ] \
+	[list -text [translate "Temp"] -font "Inter-Bold18" -foreground $::dataline_label_color  ] \
 	[list -text " " -font "Inter-Bold18"] \
 	[list -text {[lindex [return_temperature_measurement_no_unit [steamtemp] 1 1] 0]} -font "mono12" -foreground $::dataline_data_color   ] \
 	[list -text {[lindex [return_temperature_measurement_no_unit [steamtemp] 1 1] 1]} -font "mono8" -foreground $::dataline_data_color   ] \
 	[list -text "    " -font "Inter-SemiBold18"] \
-	[list -text "Pressure" -font "Inter-Bold18" -foreground $::dataline_label_color  ] \
+	[list -text [translate "Pressure"] -font "Inter-Bold18" -foreground $::dataline_label_color  ] \
 	[list -text " " -font "Inter-Bold18"] \
 	[list -text {[round_one_digits [pressure]]} -font "mono12" -foreground $::dataline_data_color  ] \
 	[list -text {[translate bar]} -font "mono8" -foreground $::dataline_data_color  ] \
 	[list -text "    " -font "Inter-SemiBold18"] \
-	[list -text "Flow" -font "Inter-Bold18" -foreground $::dataline_label_color  ] \
+	[list -text [translate "Flow"] -font "Inter-Bold18" -foreground $::dataline_label_color  ] \
 	[list -text " " -font "Inter-Bold18"] \
 	[list -text {[round_to_one_digits $::de1(flow)]} -font "mono12" -foreground $::dataline_data_color  ] \
 	[list -text {[translate ml/s]} -font "mono8" -foreground $::dataline_data_color  ] \
@@ -3068,7 +3068,7 @@ proc clear_favorite_profile { slot } {
 		# john source of a potential bug where a button is cleared, need to investigate further 8/11/2024
 		set ::streamline_double_tap_empty_preset_button_previous_profile_filename $::settings(profile_filename)
 		set ::streamline_double_tap_empty_preset_button_slot $slot
-		popup "Assign"
+		popup [translate_toast "Assign"]
 		show_settings "settings_1" "store_profile_choice_to_profile_preset_button"
 		return
 	}

@@ -823,12 +823,14 @@ proc translate {english {istoast 0} } {
     # if no translation found, return the english text
     if {$::android != 1} {
         if {[info exists ::already_shown_trans($english)] != 1} {
-            set t [subst {"$english" \{}]
+            set kv {}
             foreach {l d} [translation_langs_array] {
-                set translation($l) $english
-                append t [subst {$l "$english" }]
+                lappend kv $l $english
             }
-            append t "\}"
+            # [list] quotes phrases containing " { } $ or \ safely, and the leading newline
+            # keeps the new entry off the end of a file that has no trailing newline
+            # (either case used to make the whole translation.tcl unloadable).
+            set t "\n[list $english $kv]"
             msg -NOTICE "Appending new phrase: '$english' to [homedir]/translation.tcl"
             append_file "[homedir]/translation.tcl" [encoding convertto utf-8 $t]
 
