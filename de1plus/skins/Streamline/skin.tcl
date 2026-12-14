@@ -2340,8 +2340,14 @@ proc refresh_favorite_profile_button_labels {} {
 	}
 
 
+	# show the profile name in the user's language: the stored title stays English
+	# (it's what the selection checks above compare against), only the label is translated
 	for {set x 1} {$x <= 5}  {incr x} {
-		set ::streamline_favorite_profile_buttons(label_$x) $b($x)
+		if {[string trim $b($x)] == ""} {
+			set ::streamline_favorite_profile_buttons(label_$x) $b($x)
+		} else {
+			set ::streamline_favorite_profile_buttons(label_$x) [translate $b($x)]
+		}
 	}
 
 
