@@ -1789,9 +1789,8 @@ proc skin_directories {} {
 	set dirs [lsort -dictionary [glob -nocomplain -tails -directory "[homedir]/skins/" *]]
 	set dd {}
 
-	# overriding settings to include Insight Dark now
-	# SWDark4
-	set ::settings(most_popular_skins) [list Insight "Insight Dark" MimojaCafe Metric DSx MiniMetric DSx2 Streamline "Streamline Dark"]
+	# the skins that come with the app (December 2026: the rest moved to Decent Commons)
+	set ::settings(most_popular_skins) [list Insight "Insight Dark" DSx2 Streamline "Streamline Dark"]
 
 	foreach d $dirs {
 		if {$d == "CVS" || $d == "example"} {
@@ -1800,7 +1799,11 @@ proc skin_directories {} {
 	    
 		if {[ifexists ::settings(show_only_most_popular_skins)] == 1 && [ifexists ::settings(most_popular_skins)] != ""} {
 			#puts "'$d' '[ifexists ::settings(most_popular_skins)]'"
-			if {[lsearch -exact [string toupper [ifexists ::settings(most_popular_skins)]] [string toupper $d] ] == -1} {
+			# also always show the skin in use, and skins installed from Decent Commons
+			set _from_commons 0
+			catch { set _from_commons [dict exists $::plugins::decent_commons::settings(installed) "skin/$d"] }
+			if {[lsearch -exact [string toupper [ifexists ::settings(most_popular_skins)]] [string toupper $d] ] == -1 \
+					&& $d ne [ifexists ::settings(skin)] && !$_from_commons} {
 				continue
 			}
 		}

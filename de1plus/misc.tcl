@@ -202,45 +202,17 @@ proc make_de1_dir {srcdir destdirs} {
         skins/default/2560x1600/descalewarning.jpg *
 
 
-        skins/SWDark4/screen_saver/2560x1600/saver-1.jpg *
-        skins/SWDark4/screen_saver/2560x1600/saver-2.jpg *
-        skins/SWDark4/screen_saver/2560x1600/saver-3.jpg *
-        skins/SWDark4/screen_saver/1280x800/saver-1.jpg *
-        skins/SWDark4/screen_saver/1280x800/saver-2.jpg *
-        skins/SWDark4/screen_saver/1280x800/saver-3.jpg *
-        skins/SWDark4/swdark_functions.tcl *
-        skins/SWDark4/skin.tcl *
-        skins/SWDark4/img/hearticon.png *
-        skins/SWDark4/helveticabold12.ttf *
-        skins/SWDark4/helveticabold16.ttf *
-        skins/SWDark4/helveticabold17.ttf *
-        skins/SWDark4/helveticabold18.ttf *
-        skins/SWDark4/helveticabold20.ttf *
-        skins/SWDark4/helveticabold24.ttf *
-        skins/SWDark4/2560x1600/home.png *
-        skins/SWDark4/2560x1600/home_2.png *
-        skins/SWDark4/2560x1600/home_2_single.png *
-        skins/SWDark4/2560x1600/home_2_split.png *
-        skins/SWDark4/2560x1600/swsettings.png *
-        skins/SWDark4/2560x1600/icon.jpg *
-        skins/SWDark4/2560x1600/sleep.png *
-        skins/SWDark4/2560x1600/fill_tank.png *
-        skins/SWDark4/2560x1600/saver-1.png *
-        skins/SWDark4/2560x1600/saver-2.png *
-        skins/SWDark4/2560x1600/saver-3.png *
-        skins/SWDark4/2560x1600/swbrewsettings.png *
-        skins/SWDark4/1280x800/icon.jpg *
-        skins/SWDark4/1280x800/sleep.png *
-        skins/SWDark4/1280x800/fill_tank.png *
-        skins/SWDark4/1280x800/saver-1.png *
-        skins/SWDark4/1280x800/saver-2.png *
-        skins/SWDark4/1280x800/saver-3.png *
-        skins/SWDark4/1280x800/home.png *
-        skins/SWDark4/1280x800/home_2.png *
-        skins/SWDark4/1280x800/home_2_single.png *
-        skins/SWDark4/1280x800/home_2_split.png *
-        skins/SWDark4/1280x800/swsettings.png *
-        skins/SWDark4/1280x800/swbrewsettings.png *
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -373,354 +345,6 @@ proc make_de1_dir {srcdir destdirs} {
         skins/Insight\ Dark/2560x1600/describe_espresso.jpg *
         skins/Insight\ Dark/2560x1600/describe_espresso2.jpg *
 
-        skins/DSx/1280x800/decent_logo.png *
-        skins/DSx/1280x800/2SbuttonA.png *
-        skins/DSx/1280x800/2SbuttonE.png *
-        skins/DSx/1280x800/3SbuttonA.png *
-        skins/DSx/1280x800/3SbuttonE.png *
-        skins/DSx/1280x800/3SbuttonF.png *
-        skins/DSx/1280x800/3SbuttonS.png *
-        skins/DSx/1280x800/3SbuttonW.png *
-        skins/DSx/1280x800/admin/cleanbutton.png *
-        skins/DSx/1280x800/admin/cleanbuttonW.png *
-        skins/DSx/1280x800/admin/tabover.png *
-        skins/DSx/1280x800/big_scale.png *
-        skins/DSx/1280x800/big_scale1.png *
-        skins/DSx/1280x800/clock_bg.png *
-        skins/DSx/1280x800/dial/cdeclb.png *
-        skins/DSx/1280x800/dial/cdede.png *
-        skins/DSx/1280x800/dial/cdedsv.png *
-        skins/DSx/1280x800/dial/cdsvclb.png *
-        skins/DSx/1280x800/dial/cdsvde.png *
-        skins/DSx/1280x800/dial/cdsvdsv.png *
-        skins/DSx/1280x800/dial/odeclb.png *
-        skins/DSx/1280x800/dial/odede.png *
-        skins/DSx/1280x800/dial/odedsv.png *
-        skins/DSx/1280x800/dial/odsvclb.png *
-        skins/DSx/1280x800/dial/odsvde.png *
-        skins/DSx/1280x800/dial/odsvdsv.png *
-        skins/DSx/1280x800/dial/rdeclb.png *
-        skins/DSx/1280x800/dial/rdede.png *
-        skins/DSx/1280x800/dial/rdedsv.png *
-        skins/DSx/1280x800/dial/rdsvclb.png *
-        skins/DSx/1280x800/dial/rdsvde.png *
-        skins/DSx/1280x800/dial/rdsvdsv.png *
-        skins/DSx/1280x800/icon.jpg *
-        skins/DSx/1280x800/icons/arrow_left.png *
-        skins/DSx/1280x800/icons/arrow_right.png *
-        skins/DSx/1280x800/icons/bean.png *
-        skins/DSx/1280x800/icons/bluecup.png *
-        skins/DSx/1280x800/icons/button4.png *
-        skins/DSx/1280x800/icons/button5.png *
-        skins/DSx/1280x800/icons/button7.png *
-        skins/DSx/1280x800/icons/button8.png *
-        skins/DSx/1280x800/icons/click.png *
-        skins/DSx/1280x800/icons/click1.png *
-        skins/DSx/1280x800/icons/click_no_box.png *
-        skins/DSx/1280x800/icons/DEespresso.png *
-        skins/DSx/1280x800/icons/DEflush.png *
-        skins/DSx/1280x800/icons/DEsteam.png *
-        skins/DSx/1280x800/icons/DEwater.png *
-        skins/DSx/1280x800/icons/espresso.png *
-        skins/DSx/1280x800/icons/flush.png *
-        skins/DSx/1280x800/icons/heart2.png *
-        skins/DSx/1280x800/icons/history.png *
-        skins/DSx/1280x800/icons/home.png *
-        skins/DSx/1280x800/icons/jug.png *
-        skins/DSx/1280x800/icons/jug_full.png *
-        skins/DSx/1280x800/icons/niche.png *
-        skins/DSx/1280x800/icons/niche1280.png *
-        skins/DSx/1280x800/icons/orangecup.png *
-        skins/DSx/1280x800/icons/people.png *
-        skins/DSx/1280x800/icons/pinkcup.png *
-        skins/DSx/1280x800/icons/power.png *
-        skins/DSx/1280x800/icons/settings.png *
-        skins/DSx/1280x800/icons/setup.png *
-        skins/DSx/1280x800/icons/shift.png *
-        skins/DSx/1280x800/icons/steam.png *
-        skins/DSx/1280x800/icons/steam_timer.png *
-        skins/DSx/1280x800/icons/stop.png *
-        skins/DSx/1280x800/icons/store.png *
-        skins/DSx/1280x800/icons/store_button.png *
-        skins/DSx/1280x800/icons/water.png *
-        skins/DSx/1280x800/icons/zoomminus.png *
-        skins/DSx/1280x800/icons/zoomplus.png *
-        skins/DSx/1280x800/icons/zoomshift.png *
-        skins/DSx/1280x800/poweroff.png *
-        skins/DSx/1280x800/SbuttonA.png *
-        skins/DSx/1280x800/SbuttonE.png *
-        skins/DSx/1280x800/SbuttonF.png *
-        skins/DSx/1280x800/SbuttonS.png *
-        skins/DSx/1280x800/SbuttonW.png *
-        skins/DSx/1340x800/decent_logo.png *
-        skins/DSx/1340x800/2SbuttonA.png *
-        skins/DSx/1340x800/2SbuttonE.png *
-        skins/DSx/1340x800/3SbuttonA.png *
-        skins/DSx/1340x800/3SbuttonE.png *
-        skins/DSx/1340x800/3SbuttonF.png *
-        skins/DSx/1340x800/3SbuttonS.png *
-        skins/DSx/1340x800/3SbuttonW.png *
-        skins/DSx/1340x800/admin/cleanbutton.png *
-        skins/DSx/1340x800/admin/cleanbuttonW.png *
-        skins/DSx/1340x800/admin/tabover.png *
-        skins/DSx/1340x800/big_scale.png *
-        skins/DSx/1340x800/big_scale1.png *
-        skins/DSx/1340x800/clock_bg.png *
-        skins/DSx/1340x800/dial/cdeclb.png *
-        skins/DSx/1340x800/dial/cdede.png *
-        skins/DSx/1340x800/dial/cdedsv.png *
-        skins/DSx/1340x800/dial/cdsvclb.png *
-        skins/DSx/1340x800/dial/cdsvde.png *
-        skins/DSx/1340x800/dial/cdsvdsv.png *
-        skins/DSx/1340x800/dial/odeclb.png *
-        skins/DSx/1340x800/dial/odede.png *
-        skins/DSx/1340x800/dial/odedsv.png *
-        skins/DSx/1340x800/dial/odsvclb.png *
-        skins/DSx/1340x800/dial/odsvde.png *
-        skins/DSx/1340x800/dial/odsvdsv.png *
-        skins/DSx/1340x800/dial/rdeclb.png *
-        skins/DSx/1340x800/dial/rdede.png *
-        skins/DSx/1340x800/dial/rdedsv.png *
-        skins/DSx/1340x800/dial/rdsvclb.png *
-        skins/DSx/1340x800/dial/rdsvde.png *
-        skins/DSx/1340x800/dial/rdsvdsv.png *
-        skins/DSx/1340x800/icon.jpg *
-        skins/DSx/1340x800/icons/arrow_left.png *
-        skins/DSx/1340x800/icons/arrow_right.png *
-        skins/DSx/1340x800/icons/bean.png *
-        skins/DSx/1340x800/icons/bluecup.png *
-        skins/DSx/1340x800/icons/button4.png *
-        skins/DSx/1340x800/icons/button5.png *
-        skins/DSx/1340x800/icons/button7.png *
-        skins/DSx/1340x800/icons/button8.png *
-        skins/DSx/1340x800/icons/click.png *
-        skins/DSx/1340x800/icons/click1.png *
-        skins/DSx/1340x800/icons/click_no_box.png *
-        skins/DSx/1340x800/icons/DEespresso.png *
-        skins/DSx/1340x800/icons/DEflush.png *
-        skins/DSx/1340x800/icons/DEsteam.png *
-        skins/DSx/1340x800/icons/DEwater.png *
-        skins/DSx/1340x800/icons/espresso.png *
-        skins/DSx/1340x800/icons/flush.png *
-        skins/DSx/1340x800/icons/heart2.png *
-        skins/DSx/1340x800/icons/history.png *
-        skins/DSx/1340x800/icons/home.png *
-        skins/DSx/1340x800/icons/jug.png *
-        skins/DSx/1340x800/icons/jug_full.png *
-        skins/DSx/1340x800/icons/niche.png *
-        skins/DSx/1340x800/icons/niche1280.png *
-        skins/DSx/1340x800/icons/orangecup.png *
-        skins/DSx/1340x800/icons/people.png *
-        skins/DSx/1340x800/icons/pinkcup.png *
-        skins/DSx/1340x800/icons/power.png *
-        skins/DSx/1340x800/icons/settings.png *
-        skins/DSx/1340x800/icons/setup.png *
-        skins/DSx/1340x800/icons/shift.png *
-        skins/DSx/1340x800/icons/steam.png *
-        skins/DSx/1340x800/icons/steam_timer.png *
-        skins/DSx/1340x800/icons/stop.png *
-        skins/DSx/1340x800/icons/store.png *
-        skins/DSx/1340x800/icons/store_button.png *
-        skins/DSx/1340x800/icons/water.png *
-        skins/DSx/1340x800/icons/zoomminus.png *
-        skins/DSx/1340x800/icons/zoomplus.png *
-        skins/DSx/1340x800/icons/zoomshift.png *
-        skins/DSx/1340x800/poweroff.png *
-        skins/DSx/1340x800/SbuttonA.png *
-        skins/DSx/1340x800/SbuttonE.png *
-        skins/DSx/1340x800/SbuttonF.png *
-        skins/DSx/1340x800/SbuttonS.png *
-        skins/DSx/1340x800/SbuttonW.png *        
-        skins/DSx/1920x1200/decent_logo.png *
-        skins/DSx/1920x1200/2SbuttonA.png *
-        skins/DSx/1920x1200/2SbuttonE.png *
-        skins/DSx/1920x1200/3SbuttonA.png *
-        skins/DSx/1920x1200/3SbuttonE.png *
-        skins/DSx/1920x1200/3SbuttonF.png *
-        skins/DSx/1920x1200/3SbuttonS.png *
-        skins/DSx/1920x1200/3SbuttonW.png *
-        skins/DSx/1920x1200/admin/cleanbutton.png *
-        skins/DSx/1920x1200/admin/cleanbuttonW.png *
-        skins/DSx/1920x1200/admin/tabover.png *
-        skins/DSx/1920x1200/big_scale.png *
-        skins/DSx/1920x1200/big_scale1.png *
-        skins/DSx/1920x1200/clock_bg.png *
-        skins/DSx/1920x1200/dial/cdeclb.png *
-        skins/DSx/1920x1200/dial/cdede.png *
-        skins/DSx/1920x1200/dial/cdedsv.png *
-        skins/DSx/1920x1200/dial/cdsvclb.png *
-        skins/DSx/1920x1200/dial/cdsvde.png *
-        skins/DSx/1920x1200/dial/cdsvdsv.png *
-        skins/DSx/1920x1200/dial/odeclb.png *
-        skins/DSx/1920x1200/dial/odede.png *
-        skins/DSx/1920x1200/dial/odedsv.png *
-        skins/DSx/1920x1200/dial/odsvclb.png *
-        skins/DSx/1920x1200/dial/odsvde.png *
-        skins/DSx/1920x1200/dial/odsvdsv.png *
-        skins/DSx/1920x1200/dial/rdeclb.png *
-        skins/DSx/1920x1200/dial/rdede.png *
-        skins/DSx/1920x1200/dial/rdedsv.png *
-        skins/DSx/1920x1200/dial/rdsvclb.png *
-        skins/DSx/1920x1200/dial/rdsvde.png *
-        skins/DSx/1920x1200/dial/rdsvdsv.png *
-        skins/DSx/1920x1200/icon.jpg *
-        skins/DSx/1920x1200/icons/arrow_left.png *
-        skins/DSx/1920x1200/icons/arrow_right.png *
-        skins/DSx/1920x1200/icons/bean.png *
-        skins/DSx/1920x1200/icons/bluecup.png *
-        skins/DSx/1920x1200/icons/button4.png *
-        skins/DSx/1920x1200/icons/button5.png *
-        skins/DSx/1920x1200/icons/button7.png *
-        skins/DSx/1920x1200/icons/button8.png *
-        skins/DSx/1920x1200/icons/click.png *
-        skins/DSx/1920x1200/icons/click1.png *
-        skins/DSx/1920x1200/icons/click_no_box.png *
-        skins/DSx/1920x1200/icons/DEespresso.png *
-        skins/DSx/1920x1200/icons/DEflush.png *
-        skins/DSx/1920x1200/icons/DEsteam.png *
-        skins/DSx/1920x1200/icons/DEwater.png *
-        skins/DSx/1920x1200/icons/espresso.png *
-        skins/DSx/1920x1200/icons/flush.png *
-        skins/DSx/1920x1200/icons/heart2.png *
-        skins/DSx/1920x1200/icons/history.png *
-        skins/DSx/1920x1200/icons/home.png *
-        skins/DSx/1920x1200/icons/jug.png *
-        skins/DSx/1920x1200/icons/jug_full.png *
-        skins/DSx/1920x1200/icons/niche.png *
-        skins/DSx/1920x1200/icons/orangecup.png *
-        skins/DSx/1920x1200/icons/people.png *
-        skins/DSx/1920x1200/icons/pinkcup.png *
-        skins/DSx/1920x1200/icons/power.png *
-        skins/DSx/1920x1200/icons/settings.png *
-        skins/DSx/1920x1200/icons/setup.png *
-        skins/DSx/1920x1200/icons/shift.png *
-        skins/DSx/1920x1200/icons/steam.png *
-        skins/DSx/1920x1200/icons/steam_timer.png *
-        skins/DSx/1920x1200/icons/stop.png *
-        skins/DSx/1920x1200/icons/store.png *
-        skins/DSx/1920x1200/icons/store_button.png *
-        skins/DSx/1920x1200/icons/water.png *
-        skins/DSx/1920x1200/icons/zoomminus.png *
-        skins/DSx/1920x1200/icons/zoomplus.png *
-        skins/DSx/1920x1200/icons/zoomshift.png *
-        skins/DSx/1920x1200/poweroff.png *
-        skins/DSx/1920x1200/SbuttonA.png *
-        skins/DSx/1920x1200/SbuttonE.png *
-        skins/DSx/1920x1200/SbuttonF.png *
-        skins/DSx/1920x1200/SbuttonS.png *
-        skins/DSx/1920x1200/SbuttonW.png *
-        skins/DSx/2560x1600/decent_logo.png *
-        skins/DSx/2560x1600/2SbuttonA.png *
-        skins/DSx/2560x1600/2SbuttonE.png *
-        skins/DSx/2560x1600/3SbuttonA.png *
-        skins/DSx/2560x1600/3SbuttonE.png *
-        skins/DSx/2560x1600/3SbuttonF.png *
-        skins/DSx/2560x1600/3SbuttonS.png *
-        skins/DSx/2560x1600/3SbuttonW.png *
-        skins/DSx/2560x1600/admin/cleanbutton.png *
-        skins/DSx/2560x1600/admin/cleanbuttonW.png *
-        skins/DSx/2560x1600/admin/tabover.png *
-        skins/DSx/2560x1600/big_scale.png *
-        skins/DSx/2560x1600/big_scale1.png *
-        skins/DSx/2560x1600/clock_bg.png *
-        skins/DSx/2560x1600/dial/cdeclb.png *
-        skins/DSx/2560x1600/dial/cdede.png *
-        skins/DSx/2560x1600/dial/cdedsv.png *
-        skins/DSx/2560x1600/dial/cdsvclb.png *
-        skins/DSx/2560x1600/dial/cdsvde.png *
-        skins/DSx/2560x1600/dial/cdsvdsv.png *
-        skins/DSx/2560x1600/dial/odeclb.png *
-        skins/DSx/2560x1600/dial/odede.png *
-        skins/DSx/2560x1600/dial/odedsv.png *
-        skins/DSx/2560x1600/dial/odsvclb.png *
-        skins/DSx/2560x1600/dial/odsvde.png *
-        skins/DSx/2560x1600/dial/odsvdsv.png *
-        skins/DSx/2560x1600/dial/rdeclb.png *
-        skins/DSx/2560x1600/dial/rdede.png *
-        skins/DSx/2560x1600/dial/rdedsv.png *
-        skins/DSx/2560x1600/dial/rdsvclb.png *
-        skins/DSx/2560x1600/dial/rdsvde.png *
-        skins/DSx/2560x1600/dial/rdsvdsv.png *
-        skins/DSx/2560x1600/icon.jpg *
-        skins/DSx/2560x1600/icons/arrow_left.png *
-        skins/DSx/2560x1600/icons/arrow_right.png *
-        skins/DSx/2560x1600/icons/bean.png *
-        skins/DSx/2560x1600/icons/bluecup.png *
-        skins/DSx/2560x1600/icons/button4.png *
-        skins/DSx/2560x1600/icons/button5.png *
-        skins/DSx/2560x1600/icons/button7.png *
-        skins/DSx/2560x1600/icons/button8.png *
-        skins/DSx/2560x1600/icons/click.png *
-        skins/DSx/2560x1600/icons/click1.png *
-        skins/DSx/2560x1600/icons/click_no_box.png *
-        skins/DSx/2560x1600/icons/DEespresso.png *
-        skins/DSx/2560x1600/icons/DEflush.png *
-        skins/DSx/2560x1600/icons/DEsteam.png *
-        skins/DSx/2560x1600/icons/DEwater.png *
-        skins/DSx/2560x1600/icons/espresso.png *
-        skins/DSx/2560x1600/icons/flush.png *
-        skins/DSx/2560x1600/icons/heart2.png *
-        skins/DSx/2560x1600/icons/history.png *
-        skins/DSx/2560x1600/icons/home.png *
-        skins/DSx/2560x1600/icons/jug.png *
-        skins/DSx/2560x1600/icons/jug_full.png *
-        skins/DSx/2560x1600/icons/niche.png *
-        skins/DSx/2560x1600/icons/orangecup.png *
-        skins/DSx/2560x1600/icons/people.png *
-        skins/DSx/2560x1600/icons/pinkcup.png *
-        skins/DSx/2560x1600/icons/power.png *
-        skins/DSx/2560x1600/icons/settings.png *
-        skins/DSx/2560x1600/icons/setup.png *
-        skins/DSx/2560x1600/icons/shift.png *
-        skins/DSx/2560x1600/icons/steam.png *
-        skins/DSx/2560x1600/icons/steam_timer.png *
-        skins/DSx/2560x1600/icons/stop.png *
-        skins/DSx/2560x1600/icons/store.png *
-        skins/DSx/2560x1600/icons/store_button.png *
-        skins/DSx/2560x1600/icons/water.png *
-        skins/DSx/2560x1600/icons/zoomminus.png *
-        skins/DSx/2560x1600/icons/zoomplus.png *
-        skins/DSx/2560x1600/icons/zoomshift.png *
-        skins/DSx/2560x1600/poweroff.png *
-        skins/DSx/2560x1600/SbuttonA.png *
-        skins/DSx/2560x1600/SbuttonE.png *
-        skins/DSx/2560x1600/SbuttonF.png *
-        skins/DSx/2560x1600/SbuttonS.png *
-        skins/DSx/2560x1600/SbuttonW.png *
-        skins/DSx/DSx_Code_Files/DSx_functions.tcl *
-        skins/DSx/DSx_Code_Files/DSx_skin.tcl *
-        skins/DSx/DSx_Font_Files/alarm\ clock.ttf *
-        skins/DSx/DSx_Font_Files/Bradley\ Hand\ Bold.ttf *
-        skins/DSx/DSx_Font_Files/Comic\ Sans\ MS.ttf *
-        skins/DSx/DSx_Font_Files/Font\ Awesome\ 5\ Brands-Regular-400.otf *
-        skins/DSx/DSx_Font_Files/Font\ Awesome\ 5\ Duotone-Solid-900.otf *
-        skins/DSx/DSx_Font_Files/Font\ Awesome\ 5\ Pro-Light-300.otf *
-        skins/DSx/DSx_Font_Files/Font\ Awesome\ 5\ Pro-Regular-400.otf *
-        skins/DSx/DSx_Font_Files/Font\ Awesome\ 5\ Pro-Solid-900.otf *
-        skins/DSx/DSx_Font_Files/GochiHand-Regular.ttf *
-        skins/DSx/DSx_Font_Files/Handlee-Regular.ttf *
-        skins/DSx/DSx_Font_Files/Helvetica.ttc *
-        skins/DSx/DSx_Font_Files/Montserrat-Regular.ttf *
-        skins/DSx/DSx_Font_Files/notosansuiregular.ttf *
-        skins/DSx/DSx_Font_Files/Roboto-Regular.ttf *
-        skins/DSx/DSx_Font_Files/Skia.ttf *
-        skins/DSx/DSx_Home_Page/DSx_2021_home.page *
-        skins/DSx/DSx_Plugins/DSx_admin.dsx *
-        skins/DSx/DSx_Plugins/DSx_backup.dsx *
-        skins/DSx/DSx_Plugins/DSx_cal.dsx *
-        skins/DSx/DSx_Plugins/DSx_coffee.dsx *
-        skins/DSx/DSx_Plugins/DSx_flow_check.off *
-        skins/DSx/DSx_Plugins/DSx_plugin_UI.dsx *
-        skins/DSx/DSx_Plugins/DSx_theme.dsx *
-        skins/DSx/DSx_Plugins/DSx_workflow.dsx *
-        skins/DSx/DSx_Plugins/EY_calculator.off *
-        skins/DSx/DSx_Plugins/history_delete.off *
-        skins/DSx/DSx_Plugins/history_zoom.dsx *
-        skins/DSx/DSx_Plugins/Pizza_dough.off *
-        skins/DSx/DSx_Plugins/step_to_history.off *
-        skins/DSx/DSx_Plugins/wake_to_pinkcup.off *
-        skins/DSx/DSx_User_Set/.keep *
-        skins/DSx/skin.tcl *
 
         saver/1280x800/black_saver.jpg *
         saver/1280x800/emmyart1.jpg *
@@ -779,80 +403,38 @@ proc make_de1_dir {srcdir destdirs} {
         profiles/A-Flow____default-medium.tcl *
         profiles/A-Flow____default-very-dark.tcl *
 
-        profiles/Damians_Q.tcl *
-        profiles/Weiss_advanced_spring_lever.tcl *
         profiles/I_got_your_back.tcl *
         profiles/80s_Espresso.tcl *
-        profiles/Steam_only.tcl *        
         profiles/Extractamundo_Dos.tcl *
-        profiles/Tea_portafilter__Blue_Willow_Tsuyuhikari_Sencha.tcl *
-        profiles/Tea_portafilter__Blue_Willow_Black_Honey_Oolong.tcl *
-        profiles/Tea_portafilter__Blue_Willow_lunar_winter.tcl *
-        profiles/Tea_portafilter__Blue_Willow_black_phoenix_1.tcl *
-        profiles/Tea_portafilter__Blue_Willow_black_phoenix_2.tcl *
-        profiles/tea_in_a_basket.tcl *
-        profiles/adaptive_allonge.tcl *
         profiles/easy_blooming_active_pressure_decline.tcl *
         profiles/TurboBloom.tcl *
         profiles/TurboTurbo.tcl *
-        profiles/Filter_20.tcl *
-        profiles/Filter_21.tcl *
         profiles/filter3.tcl *
         profiles/best_practice.tcl *
         profiles/flow_calibration.tcl *
-        profiles/7g\ basket.tcl *
         profiles/cleaning_forward_flush.tcl *
         profiles/Cleaning_forward_flush_x5.tcl *
-        profiles/adaptive_espresso.tcl *
         profiles/Best\ overall\ pressure\ profile.tcl *
         profiles/weber_spring_clean.tcl *
         profiles/Gentle\ and\ sweet.tcl *
         profiles/tea_portafilter.tcl *
-        profiles/tea_portafilter_oolong_dark.tcl *
-        profiles/tea_portafilter_oolong.tcl *
-        profiles/tea_portafilter_no_pressure.tcl *
-        profiles/tea_portafilter_chinese_green.tcl *
-        profiles/tea_portafilter_japanese_green.tcl *
-        profiles/tea_portafilter_white.tcl *
-        profiles/tea_portafilter_tisane.tcl *
         profiles/test_leak.tcl *
         profiles/test_for_a_small_low_pressure_leak.tcl *
         profiles/test_temperature.tcl *
         profiles/test_pressure_calibration.tcl *
         profiles/test_temperature_calibration.tcl *
         profiles/test_pressure_release.tcl *
-        profiles/Test_profile_editor_demo.tcl *
         profiles/Cremina.tcl *
-        profiles/manual_flow.tcl *
-        profiles/manual_pressure.tcl *
         profiles/Advanced\ spring\ lever.tcl *
         profiles/Blooming\ espresso.tcl *
-        profiles/cold_brew.tcl *
-        profiles/kalita_20.tcl *
         profiles/Blooming\ allonge.tcl *
         profiles/Classic\ Italian\ espresso.tcl *
         profiles/Flow\ profile\ for\ milky\ drinks.tcl *
         profiles/Flow\ profile\ for\ straight\ espresso.tcl *
-        profiles/Gentle\ flat\ 2.5\ ml\ per\ second.tcl *
-        profiles/Gentle\ preinfusion\ flow\ profile.tcl *
-        profiles/Pour\ over.tcl *
-        profiles/Gentler\ but\ still\ traditional\ 8.4\ bar.tcl *
-        profiles/Hybrid\ pour\ over\ espresso.tcl *
-        profiles/Low\ pressure\ lever\ machine\ at\ 6\ bar.tcl *
-        profiles/Preinfuse\ then\ 45ml\ of\ water.tcl *
         profiles/Traditional\ lever\ machine.tcl *
-        profiles/Trendy\ 6\ bar\ low\ pressure\ shot.tcl *
-        profiles/Two\ spring\ lever\ machine\ to\ 9\ bar.tcl *
-        profiles/Innovative\ long\ preinfusion.tcl *
         profiles/default.tcl *
         profiles/rao_allonge.tcl *
         profiles/e61\ classic\ at\ 9\ bar.tcl *
-        profiles/e61\ rocketing\ up\ to\ 10\ bar.tcl *
-        profiles/e61\ with\ fast\ preinfusion\ to\ 9\ bar.tcl *
-        profiles/Italian\ Australian\ espresso.tcl *
-        profiles/v60-15g.tcl *
-        profiles/v60-20g.tcl *
-        profiles/v60-22g.tcl *
 
         profiles/Damian's\ LM\ Leva.tcl *
         profiles/Damian's\ LRv2.tcl *
@@ -867,21 +449,10 @@ proc make_de1_dir {srcdir destdirs} {
         plugins/shot_upload/plugin.tcl *
         plugins/shot_upload/converter.tcl *
         plugins/applog_upload/plugin.tcl *
+        plugins/decent_commons/plugin.tcl *
         plugins/D_Flow_Espresso_Profile/plugin.tcl *
         plugins/log_upload/plugin.tcl *
-        plugins/old_lcd_disable/plugin.tcl *
-        plugins/DPx_Screen_Saver/plugin.tcl *
-        plugins/D_Scheduler/plugin.tcl *
-        plugins/keyboard_control/plugin.tcl *
-        plugins/log_debug/plugin.tcl *
-        plugins/web_api/plugin.tcl *
 
-        plugins/mqtt/CHANGELOG.md *
-        plugins/mqtt/README.md *
-        plugins/mqtt/plugin.tcl *
-        plugins/mqtt/docs/topics.md *
-        plugins/mqtt/docs/settings.md *
-        plugins/mqtt/docs/LICENSE.txt *
 
         allcerts.pem *
     }

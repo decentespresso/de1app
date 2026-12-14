@@ -1643,6 +1643,22 @@ proc load_settings {} {
 	# plugins list: plugins init loads straight from enabled_plugins, so the skip
 	# list alone would leave it loading for everyone who already has it on.
 	set ::settings(enabled_plugins) [lsearch -all -inline -not -exact $::settings(enabled_plugins) "decentscale_off"]
+	# A skin that no longer comes with the app (it moved to Decent Commons) is
+	# missing after a fresh install with restored settings: start on Insight
+	# instead of failing, and let the decent_commons extension reinstall it.
+	if {[ifexists ::settings(skin)] ne "" && ![file exists "[homedir]/skins/$::settings(skin)/skin.tcl"]} {
+		msg -WARNING "skin '$::settings(skin)' is not installed: using Insight"
+		set ::skin_missing $::settings(skin)
+		set ::settings(skin) "Insight"
+	}
+	# Decent Commons (finding, installing and updating skins, extensions and
+	# profiles) is turned on once for everyone; turned off later, it stays off.
+	if {[ifexists ::settings(decent_commons_turned_on)] ne "1"} {
+		if {"decent_commons" ni $::settings(enabled_plugins)} {
+			set ::settings(enabled_plugins) [linsert $::settings(enabled_plugins) 0 decent_commons]
+		}
+		set ::settings(decent_commons_turned_on) 1
+	}
 
     #set ::de1(language_rtl) 1
     

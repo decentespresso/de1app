@@ -53,8 +53,9 @@ if {!([info exists ::ios] && $::ios) \
 
     # This packaged build ships a self-contained seed (the popular skins + all
     # fonts). Per John: NO "slim/minimal install" toast, and do NOT auto-start the
-    # app self-update on launch -- the user triggers updates manually from Settings
-    # if/when they want the remaining (decorative) skins. So the only first-run
+    # app self-update on launch -- the user triggers updates manually from Settings.
+    # Other skins, extensions and profiles install from Decent Commons
+    # (the decent_commons extension). So the only first-run
     # action is to default the update channel to NIGHTLY so first-run users track
     # the latest build. Deferred until the GUI + updater have loaded (poll) so this
     # very-early set is not clobbered when settings.tdb loads; then persisted.
