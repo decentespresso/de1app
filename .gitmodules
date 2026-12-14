@@ -6,30 +6,85 @@
 	path = psd
 	url = https://github.com/decentespresso/de1plus_psd
 	branch = main
+[submodule "de1plus/skins/MimojaCafe"]
+	path = de1plus/skins/MimojaCafe
+	url = https://github.com/decentespresso/de1app_skin_MimojaCafe.git
 [submodule "de1plus/plugins/SDB"]
 	path = de1plus/plugins/SDB
 	url = https://github.com/decentespresso/de1app_plugin_SDB.git
+[submodule "de1plus/plugins/GrindAdvisor"]
+	path = de1plus/plugins/GrindAdvisor
+	url = https://github.com/Blastize/de1app-plugin-GrindAdvisor.git
+[submodule "de1plus/plugins/keyboard_control"]
+	path = de1plus/plugins/keyboard_control
+	url = https://github.com/decentespresso/de1app_plugin_keyboard_control.git
+[submodule "de1plus/plugins/MaintenanceTracker"]
+	path = de1plus/plugins/MaintenanceTracker
+	url = https://github.com/Blastize/de1app-plugin-MaintenanceTracker.git
 [submodule "de1plus/plugins/DYE"]
 	path = de1plus/plugins/DYE
 	url = https://github.com/decentespresso/de1app_plugin_DYE.git
+[submodule "de1plus/plugins/DrinkMenu"]
+	path = de1plus/plugins/DrinkMenu
+	url = https://github.com/Blastize/de1app-plugin-DrinkMenu.git
+[submodule "de1plus/skins/DSx"]
+	path = de1plus/skins/DSx
+	url = https://github.com/Damian-AU/DSx
+[submodule "de1plus/plugins/DPx_Screen_Saver"]
+	path = de1plus/plugins/DPx_Screen_Saver
+	url = https://github.com/decentespresso/DPx_Screen_Saver.git
+[submodule "de1plus/plugins/ShotHistoryEditor"]
+	path = de1plus/plugins/ShotHistoryEditor
+	url = https://github.com/Blastize/de1app-plugin-ShotHistoryEditor.git
+[submodule "de1plus/plugins/old_lcd_disable"]
+	path = de1plus/plugins/old_lcd_disable
+	url = https://github.com/bkeller2/old_lcd_disable
+[submodule "de1plus/plugins/BeanScanner"]
+	path = de1plus/plugins/BeanScanner
+	url = https://github.com/Blastize/de1app-plugin-BeanScanner.git
+[submodule "de1plus/skins/MiniMetric"]
+	path = de1plus/skins/Mini Metric
+	url = https://github.com/barneyhawes/mini-metric
 [submodule "de1plus/plugins/D_Flow_Espresso_Profile"]
 	path = de1plus/plugins/D_Flow_Espresso_Profile
 	url = https://github.com/decentespresso/D_Flow_Espresso_Profile.git
+[submodule "de1plus/plugins/D_Scheduler"]
+	path = de1plus/plugins/D_Scheduler
+	url = https://github.com/Damian-AU/D_Scheduler
 [submodule "de1plus/skins/DSx2"]
 	path = de1plus/skins/DSx2
 	url = https://github.com/decentespresso/DSx2.git
+[submodule "de1plus/skins/Lumen"]
+	path = de1plus/skins/Lumen
+	url = https://github.com/Blastize/de1app-skin-Lumen.git
+[submodule "de1plus/plugins/mqtt"]
+	path = de1plus/plugins/mqtt
+	url = https://github.com/decentespresso/de1plus-mqtt.git
+	branch = main
 [submodule "plugins/skip_first_step_notice"]
 	path = plugins/skip_first_step_notice
+	url = https://github.com/Damian-AU/skip_first_step_notice
+[submodule "de1plus/plugins/skip_first_step_notice"]
+	path = de1plus/plugins/skip_first_step_notice
 	url = https://github.com/Damian-AU/skip_first_step_notice
 [submodule "de1plus/plugins/Graphical_Flow_Calibrator"]
 	path = de1plus/plugins/Graphical_Flow_Calibrator
 	url = https://github.com/Damian-AU/Graphical_Flow_Calibrator
+[submodule "de1plus/plugins/auto_load_profile"]
+	path = de1plus/plugins/auto_load_profile
+	url = https://github.com/Damian-AU/auto_load_profile
+[submodule "de1plus/plugins/history_exclusion_filter"]
+	path = de1plus/plugins/history_exclusion_filter
+	url = https://github.com/Damian-AU/history_exclusion_filter
 [submodule "de1plus/profile_editors/D_Flow"]
 	path = de1plus/profile_editors/D_Flow
 	url = https://github.com/decentespresso/D_Flow.git
 [submodule "de1plus/profile_editors/A_Flow"]
 	path = de1plus/profile_editors/A_Flow
 	url = https://github.com/decentespresso/A_Flow.git
+[submodule "de1plus/plugins/ro_filter_monitor"]
+	path = de1plus/plugins/ro_filter_monitor
+	url = https://github.com/decentespresso/de1app_plugin_ro_filter_monitor.git
 [submodule "de1plus/ble"]
 	path = de1plus/ble
 	url = https://github.com/johnbuckman/tcl-ble-osx
@@ -37,3 +92,6 @@
 [submodule "de1plus/plugins/A_Flow"]
 	path = de1plus/plugins/A_Flow
 	url = https://github.com/decentespresso/A_Flow.git
+[submodule "de1plus/skins/Metric"]
+	path = de1plus/skins/Metric
+	url = https://github.com/decentespresso/decent-metric.git
