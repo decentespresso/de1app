@@ -2341,12 +2341,16 @@ proc refresh_favorite_profile_button_labels {} {
 
 
 	# show the profile name in the user's language: the stored title stays English
-	# (it's what the selection checks above compare against), only the label is translated
+	# (it's what the selection checks above compare against), only the label is translated.
+	# Translate the full title (e.g. "GHC/manual pressure control") and only then drop its
+	# group prefix: the shortened English ("manual pressure control") has no translation.
 	for {set x 1} {$x <= 5}  {incr x} {
-		if {[string trim $b($x)] == ""} {
+		set full ""
+		catch { set full [dict get $profiles $x title] }
+		if {[string trim $b($x)] == "" || [string trim $full] == ""} {
 			set ::streamline_favorite_profile_buttons(label_$x) $b($x)
 		} else {
-			set ::streamline_favorite_profile_buttons(label_$x) [translate $b($x)]
+			set ::streamline_favorite_profile_buttons(label_$x) [string trim [file tail [translate $full]]]
 		}
 	}
 
