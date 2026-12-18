@@ -442,6 +442,11 @@ namespace eval ::device::scale {
 
 			varia_aku { varia_aku_tare }
 			timemore_dot { timemore_dot_tare }
+			lumicurve {
+				# Arm native zero detection only when the BLE write starts.
+				::lumicurve::command 6c020300
+				return
+			}
 		}
 
 		}
@@ -1609,6 +1614,7 @@ namespace eval ::device::scale::callbacks {
 			difluid {
 				set ::device::scale::run_timer True
 			}
+			lumicurve { set ::device::scale::run_timer True }
 		}
 	}
 
