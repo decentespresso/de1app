@@ -62,6 +62,7 @@ proc reset_lab {} {
     set ::peripheral_device_list {}
     set ::has_bluetooth 1
     ::lumicurve::reset
+    ::lumicurve::scan_backoff_reset
     set ::scheduled {}
 }
 proc advertisement {mode {battery 54}} {
@@ -290,6 +291,59 @@ test other-scale-scan-1 {other scale types keep their original scanner lifecycle
     stop_scanner
     list $::scanning $::ble_calls $::scheduled
 } -result {1 {} {{30000 stop_scanner}}}
+
+proc absent_scale_scan {} {
+    # DE1 connected, Lumicurve selected but never seen: run stop_scanner until it gives up.
+    set ::scanning 1; set ::de1(device_handle) machine
+    set kept 0
+    while {$::scanning == 1} {
+        stop_scanner
+        if {$::scanning == 1} { incr kept; incr ::now 30000 }
+    }
+    return $kept
+}
+
+test lumicurve-scan-backoff-1 {an absent scale stops the scan after 60 s and rests 30 s} -setup reset_lab -body {
+    set kept [absent_scale_scan]
+    set ::scans 0
+    incr ::now 10000; ::lumicurve::ensure_scan
+    set resting $::scans
+    incr ::now 20000; ::lumicurve::ensure_scan
+    list $kept $::ble_calls [lindex $::scheduled end] $resting $::scans
+} -result {2 {{stop scanner-test}} {30000 ::lumicurve::ensure_scan} 0 1}
+
+test lumicurve-scan-backoff-2 {the rest doubles up to 5 minutes} -setup reset_lab -body {
+    set rests {}
+    for {set i 0} {$i < 6} {incr i} {
+        absent_scale_scan
+        lappend rests [expr {$::lumicurve::scan_rest / 1000}]
+        set ::now $::lumicurve::scan_rest_until
+    }
+    set rests
+} -result {30 60 120 240 300 300}
+
+test lumicurve-scan-backoff-3 {a basic-mode advertisement ends the rest} -setup reset_lab -body {
+    absent_scale_scan
+    observe 0
+    set ::scans 0
+    ::lumicurve::ensure_scan
+    list $::lumicurve::scan_rest $::lumicurve::scan_rest_until $::scans
+} -result {0 0 1}
+
+test lumicurve-scan-backoff-4 {DE1 wake ends the rest} -setup reset_lab -body {
+    absent_scale_scan
+    ::lumicurve::machine_state {this_state Sleep}
+    ::lumicurve::machine_state {this_state Idle}
+    list $::lumicurve::scan_rest $::lumicurve::scan_rest_until
+} -result {0 0}
+
+test lumicurve-scan-backoff-5 {a user search during the rest stops normally} -setup reset_lab -body {
+    absent_scale_scan
+    set ::ble_calls {}
+    set ::scanning 1
+    stop_scanner
+    list $::scanning $::ble_calls
+} -result {0 {{stop scanner-test}}}
 
 test lumicurve-transient-basic-1 {one old basic advertisement after a mode change cannot cause reconnect} -setup reset_lab -body {
     observe 0; ble_connect_to_scale

@@ -1514,6 +1514,11 @@ namespace eval ::lumicurve {
 	variable phase idle
 	variable attributes {}
 	variable model ""
+	# Scan backoff while the selected scale is absent (e.g. switched off).
+	variable scan_hold 0
+	variable scan_rest 0
+	variable scan_rest_until 0
+	variable scan_rest_timer ""
 
 	proc selected {} {
 		expr {[ifexists ::settings(scale_type)] eq "lumicurve" &&
@@ -1540,6 +1545,7 @@ namespace eval ::lumicurve {
 		set wake_check ""
 		if {![selected]} { return }
 		set advertisements {}
+		scan_backoff_reset
 		if {$asleep} {
 			if {[paused] && [current $handle] && $::de1(scale_device_handle) == 0} {
 				release "sleep during connection"
@@ -1577,7 +1583,45 @@ namespace eval ::lumicurve {
 	}
 
 	proc ensure_scan {} {
-		if {[waiting] && $::scanning != 1} { scanning_restart }
+		variable scan_rest_until
+		if {[waiting] && $::scanning != 1 && [clock milliseconds] >= $scan_rest_until} { scanning_restart }
+	}
+
+	# Called by stop_scanner while the DE1 is connected. Keep the scan running
+	# for up to 60 s while waiting for the scale, then pause it for 30 s,
+	# doubling up to 5 min, so a switched-off scale doesn't scan forever.
+	proc hold_scan {} {
+		variable scan_hold
+		variable scan_rest
+		variable scan_rest_until
+		variable scan_rest_timer
+		if {![waiting]} {
+			set scan_hold 0
+			return 0
+		}
+		set now [clock milliseconds]
+		if {$now < $scan_rest_until} { return 0 }
+		if {$scan_hold == 0} { set scan_hold $now }
+		if {$now - $scan_hold < 60000} { return 1 }
+		set scan_hold 0
+		set scan_rest [expr {$scan_rest == 0 ? 30000 : min(2 * $scan_rest, 300000)}]
+		set scan_rest_until [expr {$now + $scan_rest}]
+		after cancel $scan_rest_timer
+		set scan_rest_timer [after $scan_rest ::lumicurve::ensure_scan]
+		::bt::msg -NOTICE "Lumicurve not seen in basic mode, pausing its scan for [expr {$scan_rest / 1000}] s"
+		return 0
+	}
+
+	proc scan_backoff_reset {} {
+		variable scan_hold
+		variable scan_rest
+		variable scan_rest_until
+		variable scan_rest_timer
+		if {$scan_rest_timer ne ""} { after cancel $scan_rest_timer }
+		set scan_rest_timer ""
+		set scan_hold 0
+		set scan_rest 0
+		set scan_rest_until 0
 	}
 
 	proc name_matches {name address} {
@@ -1626,6 +1670,9 @@ namespace eval ::lumicurve {
 			}
 		}
 		dict set advertisements $address [list $mode $now $since $count]
+		if {$mode == 0 && [selected] && [string equal -nocase $address $::settings(scale_bluetooth_address)]} {
+			scan_backoff_reset
+		}
 		if {$handle != 0 && [selected] && [string equal -nocase $address $::settings(scale_bluetooth_address)] &&
 			($mode > 0 || ($mode < 0 && $::de1(scale_device_handle) == 0))} {
 			release "basic mode no longer advertised"
@@ -1945,6 +1992,7 @@ namespace eval ::lumicurve {
 			FFF3 {
 				if {$phase eq "FFF3"} {
 					set phase stream
+					scan_backoff_reset
 					set last_sample [clock milliseconds]
 					after cancel $timer
 					set timer [after 1000 [list ::lumicurve::watchdog $generation]]
@@ -2667,8 +2715,8 @@ proc stop_scanner {} {
 		return
 	}
 
-	if {$::de1(device_handle) == 0 || [::lumicurve::waiting]} {
-		# Keep the same scan while waiting for the DE1 or a selected basic-mode scale.
+	if {$::de1(device_handle) == 0 || [::lumicurve::hold_scan]} {
+		# Keep the same scan while waiting for the DE1 or, for a limited time, a selected basic-mode scale.
 		after 30000 stop_scanner
 		return
 	}
