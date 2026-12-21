@@ -65,6 +65,14 @@ if ! codesign --verify --strict "$WISH" 2>/dev/null; then
     echo "       Use the ebuild (__zipfs) undroidwish-arm64, not the appended-zip build." >&2
     exit 1
 fi
+# Retina fix (undroidwish patch 11): without it the UI draws into the top-left
+# quarter of the window on 2x displays. The patch adds the UNDROIDWISH_DPI_LOG
+# switch, so its string marks a fixed build.
+if ! strings -a "$WISH" 2>/dev/null | grep 'UNDROIDWISH_DPI_LOG' >/dev/null; then
+    echo "ERROR: $WISH lacks the macOS Retina fix (patch 11) — UI would draw in a quarter of the window." >&2
+    echo "       Use undroidwish-arm64 v0.3-alpha or later." >&2
+    exit 1
+fi
 echo "Interpreter : $WISH"
 echo "Output zip  : $OUT_ZIP"
 echo "Sign identity: $SIGN_ID"

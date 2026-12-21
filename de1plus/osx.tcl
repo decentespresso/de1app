@@ -42,7 +42,7 @@ if {!([info exists ::ios] && $::ios) \
         proc ::_osx_fill_minimal_seed {tries} {
             if {[llength [info commands start_app_update]] > 0 \
                     && [info exists ::de1(current_context)]} {
-                catch { borg toast "This OSX version is now in your ~/Documents/Decent" }
+                catch { borg toast [translate_toast "This OSX version is now in your ~/Documents/Decent"] }
                 # John: a slim build whose in-app self-update works starts on the
                 # NIGHTLY channel on first run -- always, overriding any baked
                 # osx_update_channel marker -- so first-run users track the latest
@@ -58,11 +58,11 @@ if {!([info exists ::ios] && $::ios) \
             }
         }
         proc ::_osx_do_minimal_fill {} {
-            catch { borg toast "Currently running minimal: full app downloading in the background" }
+            catch { borg toast [translate_toast "Currently running minimal: full app downloading in the background"] }
             set _ok 0
             catch { set _ok [start_app_update] }
             if {$_ok == 1} {
-                catch { borg toast "Full app downloaded, restart to apply" }
+                catch { borg toast [translate_toast "Full app downloaded, restart to apply"] }
             }
         }
         after 3000 [list ::_osx_fill_minimal_seed 60]

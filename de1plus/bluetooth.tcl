@@ -72,6 +72,8 @@ proc scale_timer_start {} {
 		difluid_start_timer
 	} elseif {$::settings(scale_type) == "timemore_dot"} {
 		timemore_dot_start_timer
+	} elseif {$::settings(scale_type) == "lumicurve"} {
+		::lumicurve::command 6c020200
 	}
 }
 
@@ -101,6 +103,8 @@ proc scale_timer_stop {} {
 		difluid_reset_timer
 	} elseif {$::settings(scale_type) == "timemore_dot"} {
 		timemore_dot_stop_timer
+	} elseif {$::settings(scale_type) == "lumicurve"} {
+		::lumicurve::command 6c020201
 	}
 }
 
@@ -131,6 +135,8 @@ proc scale_timer_reset {} {
 		# moved the reset to the stop function because stop is more like a pause
 	} elseif {$::settings(scale_type) == "timemore_dot"} {
 		timemore_dot_reset_timer
+	} elseif {$::settings(scale_type) == "lumicurve"} {
+		::lumicurve::command 6c020202
 	}
 }
 
@@ -179,6 +185,8 @@ proc scale_enable_weight_notifications {} {
 		varia_aku_enable_weight_notifications
 	} elseif {$::settings(scale_type) == "timemore_dot"} {
 		timemore_dot_enable_weight_notifications
+	} elseif {$::settings(scale_type) == "lumicurve"} {
+		::lumicurve::enable_notifications
 	}
 }
 
@@ -1515,7 +1523,7 @@ proc smartchef_tare {} {
 		error "Smartchef Scale not connected, cannot send tare cmd"
 		return
 	}
-	popup "Press tare button on scale"
+	popup [translate_toast "Press tare button on scale"]
 	# set tare [binary decode hex ""]
 
 	# userdata_append "SCALE: smartchef tare" [list ble write $::de1(scale_device_handle) $::de1(suuid_smartchef) $::sinstance($::de1(suuid_smartchef)) $::de1(cuuid_smartchef_cmd) $::cinstance($::de1(cuuid_smartchef_cmd)) $tare] 0
@@ -1529,6 +1537,602 @@ proc smartchef_parse_response { value } {
 	}
 	::device::scale::process_weight_update [expr $weight / 10.0] ;
 }
+
+#### MAVO Lumicurve / CK850, third-party BLE v1.0 (basic mode only)
+namespace eval ::lumicurve {
+	variable advertisements {}
+	variable blocked {}
+	variable minimum {CK850 053.24 CK850_EN 011.09 CK850_JP 012.10}
+	variable asleep 0
+	variable wake_check ""
+	variable handle 0
+	variable target ""
+	variable generation 0
+	variable timer ""
+	variable ack_timer ""
+	variable operation 0
+	variable pending {}
+	variable deferred {}
+	variable last_sample 0
+	variable ready 0
+	variable phase idle
+	variable attributes {}
+	variable model ""
+	# Scan backoff while the selected scale is absent (e.g. switched off).
+	variable scan_hold 0
+	variable scan_rest 0
+	variable scan_rest_until 0
+	variable scan_rest_timer ""
+
+	proc selected {} {
+		expr {[ifexists ::settings(scale_type)] eq "lumicurve" &&
+			[ifexists ::settings(scale_bluetooth_address)] ne ""}
+	}
+
+	# Only an observed DE1 sleep transition pauses recovery. The initial
+	# machine state at app startup can also be Sleep, before the first packet.
+	proc paused {} {
+		variable asleep
+		expr {$asleep && ![ifexists ::settings(keep_scale_on) 0]}
+	}
+
+	proc machine_state {event} {
+		variable asleep
+		variable wake_check
+		variable advertisements
+		variable generation
+		variable handle
+		set previous $asleep
+		set asleep [expr {[dict get $event this_state] in {GoingToSleep Sleep}}]
+		if {$previous == $asleep} { return }
+		after cancel $wake_check
+		set wake_check ""
+		if {![selected]} { return }
+		set advertisements {}
+		scan_backoff_reset
+		if {$asleep} {
+			if {[paused] && [current $handle] && $::de1(scale_device_handle) == 0} {
+				release "sleep during connection"
+			}
+			return
+		}
+		# An incomplete discovery can be transient. Allow one fresh discovery
+		# on wake; a known unsupported scale stays blocked.
+		variable blocked
+		set address [string toupper $::settings(scale_bluetooth_address)]
+		if {[dict exists $blocked $address] && [dict get $blocked $address] eq "incomplete"} {
+			dict unset blocked $address
+		}
+		# DE1 handles wake-up. An idle callback may still arrive just after
+		# that attempt. Recheck once without stopping a shared scan.
+		if {[waiting] && $handle == 0} {
+			set wake_check [after 1500 [list ::lumicurve::check_wake $generation $::settings(scale_bluetooth_address)]]
+		}
+	}
+
+	proc check_wake {expected address} {
+		variable generation
+		if {$generation != $expected || $::scanning == 1 || ![waiting] ||
+			$::de1(device_handle) == 0 || $::currently_connecting_scale_handle != 0 ||
+			$::settings(scale_bluetooth_address) ne $address || !$::has_bluetooth ||
+			[llength [android_scan_permission_missing]]} { return }
+		ensure_scan
+	}
+
+	proc waiting {} {
+		variable blocked
+		expr {[selected] && ![paused] && $::de1(scale_device_handle) == 0 &&
+			![dict exists $blocked [string toupper $::settings(scale_bluetooth_address)]] &&
+			![is_bengle_model] && [ifexists ::de1(in_fw_update_mode)] != 1}
+	}
+
+	proc ensure_scan {} {
+		variable scan_rest_until
+		if {[waiting] && $::scanning != 1 && [clock milliseconds] >= $scan_rest_until} { scanning_restart }
+	}
+
+	# Called by stop_scanner while the DE1 is connected. Keep the scan running
+	# for up to 60 s while waiting for the scale, then pause it for 30 s,
+	# doubling up to 5 min, so a switched-off scale doesn't scan forever.
+	proc hold_scan {} {
+		variable scan_hold
+		variable scan_rest
+		variable scan_rest_until
+		variable scan_rest_timer
+		if {![waiting]} {
+			set scan_hold 0
+			return 0
+		}
+		set now [clock milliseconds]
+		if {$now < $scan_rest_until} { return 0 }
+		if {$scan_hold == 0} { set scan_hold $now }
+		if {$now - $scan_hold < 60000} { return 1 }
+		set scan_hold 0
+		set scan_rest [expr {$scan_rest == 0 ? 30000 : min(2 * $scan_rest, 300000)}]
+		set scan_rest_until [expr {$now + $scan_rest}]
+		after cancel $scan_rest_timer
+		set scan_rest_timer [after $scan_rest ::lumicurve::ensure_scan]
+		::bt::msg -NOTICE "Lumicurve not seen in basic mode, pausing its scan for [expr {$scan_rest / 1000}] s"
+		return 0
+	}
+
+	proc scan_backoff_reset {} {
+		variable scan_hold
+		variable scan_rest
+		variable scan_rest_until
+		variable scan_rest_timer
+		if {$scan_rest_timer ne ""} { after cancel $scan_rest_timer }
+		set scan_rest_timer ""
+		set scan_hold 0
+		set scan_rest 0
+		set scan_rest_until 0
+	}
+
+	# iOS (iWish) scans report a peripheral UUID, not the MAC address.
+	proc is_mac {address} {
+		regexp {^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$} $address
+	}
+
+	# On iOS the name can't be checked against the address here; advertised_mode
+	# checks it against the MAC inside the advertisement instead.
+	proc name_matches {name address} {
+		expr {[regexp {^LC-[0-9A-Fa-f]{4}$} $name] && (![is_mac $address] ||
+			[string equal -nocase [string range $name 3 end] [string range [string map {: {}} $address] end-3 end]])}
+	}
+
+	# Raw AD, including Length and Type. The first two bytes of the 20-byte
+	# manufacturer payload are battery and MAC[0], NOT a fixed company ID.
+	proc advertised_mode {record address {name ""}} {
+		binary scan $record cu* bytes
+		set size [llength $bytes]
+		set mode -1
+		for {set pos 0} {$pos < $size} {incr pos [expr {$length + 1}]} {
+			set length [lindex $bytes $pos]
+			if {$length == 0} { break }
+			if {$pos + $length >= $size} { return -1 }
+			if {[lindex $bytes [expr {$pos + 1}]] != 0xFF} { continue }
+			if {$length != 21 || $mode != -1} { return -1 }
+			set payload [lrange $bytes [expr {$pos + 2}] [expr {$pos + $length}]]
+			set mac {}
+			foreach byte [lrange $payload 1 6] { lappend mac [format %02X $byte] }
+			if {[is_mac $address]} {
+				if {![string equal -nocase [join $mac :] $address]} { return -1 }
+			} elseif {![string equal -nocase [string range $name 3 end] [join [lrange $mac 4 5] ""]]} {
+				return -1
+			}
+			if {[lindex $payload 0] > 100} { return -1 }
+			set mode [expr {[lindex $payload 7] & 7}]
+		}
+		return $mode
+	}
+
+	proc observe {address data} {
+		variable advertisements
+		variable handle
+		set address [string toupper $address]
+		set mode -1
+		if {[dict exists $data name] && [name_matches [dict get $data name] $address] &&
+			[dict exists $data scandata]} {
+			set mode [advertised_mode [dict get $data scandata] $address [dict get $data name]]
+		}
+		set now [clock milliseconds]
+		set since $now
+		set count 1
+		if {$mode == 0 && [dict exists $advertisements $address]} {
+			lassign [dict get $advertisements $address] previous seen started samples
+			if {$previous == 0 && $now >= $seen && $now - $seen <= 1500} {
+				set since $started
+				set count [expr {$samples + 1}]
+			}
+		}
+		dict set advertisements $address [list $mode $now $since $count]
+		if {$mode == 0 && [selected] && [string equal -nocase $address $::settings(scale_bluetooth_address)]} {
+			scan_backoff_reset
+		}
+		if {$handle != 0 && [selected] && [string equal -nocase $address $::settings(scale_bluetooth_address)] &&
+			($mode > 0 || ($mode < 0 && $::de1(scale_device_handle) == 0))} {
+			release "basic mode no longer advertised"
+		}
+	}
+
+	proc may_connect {} {
+		if {[paused]} { return 0 }
+		variable advertisements
+		variable blocked
+		set address [string toupper $::settings(scale_bluetooth_address)]
+		if {[dict exists $blocked $address] || ![dict exists $advertisements $address]} { return 0 }
+		lassign [dict get $advertisements $address] mode seen since count
+		set age [expr {[clock milliseconds] - $seen}]
+		# Do not trust a single buffered, pre-switch advertisement.
+		expr {$mode == 0 && $count >= 2 && $age >= 0 && $age <= 1500 &&
+			$seen - $since >= 500 && ![llength [android_scan_permission_missing]]}
+	}
+
+	proc begin {new_handle} {
+		variable target
+		variable handle
+		variable generation
+		variable timer
+		variable phase
+		variable attributes
+		set target [string toupper $::settings(scale_bluetooth_address)]
+		set handle $new_handle
+		set phase discovering
+		set attributes {}
+		incr generation
+		after cancel $timer
+		set timer [after 8000 [list ::lumicurve::timeout $generation "connection timed out"]]
+	}
+
+	proc current {source} {
+		variable handle
+		variable target
+		expr {$handle != 0 && $source eq $handle && [selected] &&
+			[string equal -nocase $target $::settings(scale_bluetooth_address)]}
+	}
+
+	proc timeout {expected reason} {
+		variable generation
+		if {$expected == $generation} { release $reason }
+	}
+
+	proc watchdog {expected} {
+		variable generation
+		variable last_sample
+		variable timer
+		if {$expected != $generation} { return }
+		set age [expr {[clock milliseconds] - $last_sample}]
+		if {$age < 0 || $age > 3000} {
+			release "mode/weight notifications timed out"
+		} else {
+			set timer [after 1000 [list ::lumicurve::watchdog $generation]]
+		}
+	}
+
+	# Only the exact outstanding operation owns the shared DE1 BLE queue.
+	proc owns_queue {} {
+		variable pending
+		expr {$pending ne {} && $::de1(wrote) && [ifexists ::de1(previouscmd)] eq $pending}
+	}
+
+	proc response_timeout {id} {
+		variable operation
+		variable pending
+		if {$id == $operation && $pending ne {}} { release "GATT response timed out" }
+	}
+
+	proc invalidate {} {
+		variable ready
+		variable deferred
+		set ready 0
+		set deferred {}
+		remove_matching_ble_queue_entries {^SCALE: Lumicurve FFF1$}
+	}
+
+	proc reset {} {
+		variable advertisements
+		variable handle
+		variable ready
+		variable timer
+		variable ack_timer
+		variable generation
+		variable phase
+		variable attributes
+		variable model
+		variable pending
+		variable deferred
+		if {[current $handle]} {
+			set ::device::scale::_tare_awaiting_zero False
+			set ::device::scale::_tare_last_requested 0
+		}
+		set resume [owns_queue]
+		set pending {}
+		set deferred {}
+		set handle 0
+		set ready 0
+		set phase idle
+		set attributes {}
+		set model ""
+		set advertisements {}
+		incr generation
+		after cancel $timer
+		after cancel $ack_timer
+		set timer ""
+		set ack_timer ""
+		remove_matching_ble_queue_entries {^SCALE: Lumicurve }
+		if {$resume} {
+			set ::de1(wrote) 0
+			after idle run_next_userdata_cmd
+		}
+		after 250 ::lumicurve::ensure_scan
+	}
+
+	proc on_disconnect {event_dict} {
+		variable handle
+		variable target
+		if {![current $handle]} { return }
+		if {[dict exists $event_dict address] && ![string equal -nocase [dict get $event_dict address] $target]} { return }
+		reset
+	}
+
+	proc release {reason} {
+		variable handle
+		set old_handle $handle
+		reset
+		if {$old_handle != 0} {
+			::bt::msg -NOTICE "Lumicurve released: $reason"
+			scale_disconnect_handler $old_handle
+		}
+	}
+
+	proc uuid_matches {actual short} {
+		set actual [string toupper $actual]
+		expr {$actual eq $short || $actual eq "0000${short}-0000-1000-8000-00805F9B34FB"}
+	}
+
+	# Keep service and characteristic instances local to this scale connection.
+	# In particular the DE1 may also expose the Device Information service.
+	proc discover {service si characteristic ci} {
+		variable attributes
+		variable phase
+		if {$phase ne "discovering"} { return }
+		foreach {parent short} {180A 2A24 180A 2A26 FFF0 FFF3 FFF0 FFF1} {
+			if {[uuid_matches $service $parent] && [uuid_matches $characteristic $short]} {
+				dict set attributes $short [list $service $si $characteristic $ci]
+			}
+		}
+	}
+
+	proc supported {model revision} {
+		# The engineering scale is a separate test target. Legacy firmware can
+		# have reserved zeroes. Limit this candidate to known 0xx lines plus the sample.
+		if {$model eq "CK850" && $revision eq "306.23"} { return 1 }
+		variable minimum
+		if {![dict exists $minimum $model] || ![regexp {^0[0-9]{2}\.[0-9]{2}$} $revision]} { return 0 }
+		# Fixed-width decimal text, including 08 and 09 (not Tcl octal).
+		expr {[string compare $revision [dict get $minimum $model]] >= 0}
+	}
+
+	proc reject {reason {kind incompatible}} {
+		variable target
+		variable blocked
+		# Never loop on an incomplete or incompatible discovery.
+		dict set blocked $target $kind
+		msg -NOTICE "Lumicurve: $reason ($kind)"
+		release $reason
+	}
+
+	proc connected {} {
+		variable phase
+		variable attributes
+		if {$phase ne "discovering"} { return }
+		foreach short {2A24 2A26 FFF3 FFF1} {
+			if {![dict exists $attributes $short]} {
+				reject "missing required characteristic $short" incomplete
+				return
+			}
+		}
+		set phase 2A24
+		enqueue 2A24
+	}
+
+	proc enable_notifications {} {
+		variable phase
+		if {$phase eq "stream"} { enqueue FFF3 }
+	}
+
+	proc can_control {} {
+		variable phase
+		variable handle
+		variable ready
+		variable last_sample
+		set age [expr {[clock milliseconds] - $last_sample}]
+		expr {$phase eq "stream" && $ready && [current $handle] &&
+			$handle eq $::de1(scale_device_handle) && $age >= 0 && $age <= 1000 &&
+			[ifexists ::de1(in_fw_update_mode)] != 1 && ![is_bengle_model]}
+	}
+
+	proc allowed {hex} {
+		expr {$hex in {6c020300 6c020200 6c020201 6c020202}}
+	}
+
+	proc command {hex} {
+		if {![allowed $hex] || ![can_control]} { return }
+		if {$hex eq "6c020300"} {
+			# Coalesce unsent copies without moving the app's last-write time.
+			variable deferred
+			variable generation
+			variable handle
+			set now [clock milliseconds]
+			set queued $deferred
+			foreach item $::de1(cmdstack) {
+				if {[lindex $item 0] eq "SCALE: Lumicurve FFF1"} { lappend queued [lindex $item 1] }
+			}
+			foreach cmd $queued {
+				if {[lrange $cmd 0 3] eq [list ::lumicurve::perform $generation $handle FFF1] &&
+					[lindex $cmd 5] eq $hex && $now >= [lindex $cmd 4] && $now - [lindex $cmd 4] <= 1000} { return }
+			}
+		}
+		enqueue FFF1 $hex
+	}
+
+	proc enqueue {short {hex ""}} {
+		variable handle
+		variable generation
+		userdata_append "SCALE: Lumicurve $short" [list ::lumicurve::perform $generation $handle $short [clock milliseconds] $hex] 0
+	}
+
+	# Recheck at dequeue, including the command's own age, even if new
+	# notifications have continued to arrive during a queue stall.
+	proc perform {expected source short queued hex} {
+		variable generation
+		variable phase
+		variable attributes
+		variable ack_timer
+		variable operation
+		variable pending
+		variable deferred
+		set age [expr {[clock milliseconds] - $queued}]
+		if {$expected != $generation || ![current $source] || $source ne $::de1(scale_device_handle) ||
+			![dict exists $attributes $short] || $age < 0 || $age > 1000 ||
+			($short eq "FFF1" && (![allowed $hex] || ![can_control])) ||
+			($short eq "FFF3" && $phase ni {FFF3 stream}) ||
+			($short in {2A24 2A26} && $short ne $phase)} {
+			after idle run_next_userdata_cmd
+			return 0
+		}
+		# An unrelated machine status event can drain the global queue
+		# while Android still has an operation in flight on this scale.
+		if {$pending ne {}} {
+			if {$short eq "FFF1"} { lappend deferred [info level 0] }
+			after idle run_next_userdata_cmd
+			return 0
+		}
+		set args [dict get $attributes $short]
+		switch -- $short {
+			2A24 - 2A26 { set result [ble read $source {*}$args] }
+			FFF3 { set result [ble enable $source {*}$args] }
+			FFF1 {
+				set result [ble write $source {*}$args $::ble_write_type_default [binary format H* $hex]]
+				if {$result == 1 && $hex eq "6c020300"} {
+					set ::device::scale::_tare_last_requested [clock milliseconds]
+					set ::device::scale::_tare_awaiting_zero True
+				}
+			}
+			default { return 0 }
+		}
+		if {$result == 1} {
+			set pending [info level 0]
+			set ack_timer [after 2000 [list ::lumicurve::response_timeout [incr operation]]]
+		}
+		return $result
+	}
+
+	# A GATT completion advances the queue. It does not confirm tare/timer execution.
+	proc complete {short value} {
+		variable phase
+		variable model
+		variable timer
+		variable ack_timer
+		variable generation
+		variable last_sample
+		variable pending
+		variable deferred
+		if {[lindex $pending 3] ne $short} { return }
+		set resume [owns_queue]
+		if {$resume} { set ::de1(wrote) 0 }
+		set pending {}
+		after cancel $ack_timer
+		set ack_timer ""
+		switch -- $short {
+			2A24 {
+				set model [string trimright $value \x00]
+				set phase 2A26
+				enqueue 2A26
+			}
+			2A26 {
+				variable minimum
+				set revision [string trimright $value \x00]
+				if {![supported $model $revision]} {
+					if {$model eq "" || ($revision eq "" && [dict exists $minimum $model])} {
+						reject "incomplete identity read" incomplete
+					} else {
+						reject "unrecognized model or unsupported firmware"
+					}
+					if {$resume} { after idle run_next_userdata_cmd }
+					return
+				}
+				set phase FFF3
+				enqueue FFF3
+			}
+			FFF3 {
+				if {$phase eq "FFF3"} {
+					set phase stream
+					scan_backoff_reset
+					set last_sample [clock milliseconds]
+					after cancel $timer
+					set timer [after 1000 [list ::lumicurve::watchdog $generation]]
+				}
+			}
+		}
+		set backlog $deferred
+		set deferred {}
+		foreach cmd $backlog { userdata_append "SCALE: Lumicurve FFF1" $cmd 0 }
+		if {$resume} { run_next_userdata_cmd }
+	}
+
+	proc gatt {event data event_time} {
+		variable attributes
+		foreach key {handle state suuid sinstance cuuid cinstance} {
+			if {![dict exists $data $key]} { return }
+		}
+		dict with data {
+			if {$handle ne $::lumicurve::handle || $handle == 0} { return }
+			if {![current $handle]} { release "selection changed"; return }
+			if {[info exists address] && ![string equal -nocase $address $::lumicurve::target]} { return }
+			if {$state eq "discovery"} {
+				if {$event eq "characteristic"} { discover $suuid $sinstance $cuuid $cinstance }
+				return
+			}
+			if {$state ne "connected" || $handle ne $::de1(scale_device_handle) || ![info exists access]} { return }
+			if {$access in {r c} && ![info exists value]} { return }
+			dict for {short attrs} $attributes {
+				if {![uuid_matches $cuuid $short] || ![string equal -nocase $suuid [lindex $attrs 0]] ||
+					$sinstance ne [lindex $attrs 1] || $cinstance ne [lindex $attrs 3]} { continue }
+				switch -- "$event/$short/$access" {
+					characteristic/2A24/r - characteristic/2A26/r { complete $short $value }
+					descriptor/FFF3/w {
+						# Some bridges omit descriptor metadata. If supplied, only
+						# accept a CCCD write enabling notifications (01 00).
+						if {[info exists duuid] && $duuid ne "" && ![uuid_matches $duuid 2902]} { return }
+						if {[info exists value] && $value ne "" && $value ne "\x01\x00"} {
+							release "FFF3 notifications not enabled"
+							return
+						}
+						complete $short ""
+					}
+					characteristic/FFF1/w { complete $short "" }
+					characteristic/FFF3/c { notify $handle $value $event_time }
+				}
+				return
+			}
+		}
+	}
+
+	proc notify {source value event_time} {
+		variable phase
+		variable handle
+		variable ready
+		variable last_sample
+		if {![current $source] || $source ne $::de1(scale_device_handle)} { return }
+		set now [clock milliseconds]
+		set stamp [expr {round(1000 * $event_time)}]
+		if {($phase eq "stream" && $stamp < $last_sample) || $stamp > $now || $now - $stamp > 1000} { return }
+		if {[string length $value] != 16 || [binary scan $value cucususu cmd len status seconds] != 4 ||
+			$cmd != 1 || $len != 14} {
+			invalidate
+			return
+		}
+		if {($status & 7) != 0} {
+			release "FFF3 reports non-basic mode"
+			return
+		}
+		if {$phase ne "stream"} { return }
+		if {$status & 0x40} {
+			invalidate
+			return
+		}
+		set ready 1
+		set last_sample $stamp
+		set ::de1(scale_timestamp) $seconds
+		binary scan $value @6i weight
+		::device::scale::process_weight_update [expr {$weight / 10.0}] $event_time
+	}
+}
+
+# Purge this session before the app retries a disconnected scale.
+::device::scale::event::listener::on_disconnect_add -sync ::lumicurve::on_disconnect
+::de1::event::listener::on_major_state_change_add -sync ::lumicurve::machine_state
 
 #### Difluid Scale
 proc difluid_enable_weight_notifications {} {
@@ -2171,8 +2775,8 @@ proc stop_scanner {} {
 		return
 	}
 
-	if {$::de1(device_handle) == 0} {
-		# don't stop scanning if there is no DE1 connection
+	if {$::de1(device_handle) == 0 || [::lumicurve::hold_scan]} {
+		# Keep the same scan while waiting for the DE1 or, for a limited time, a selected basic-mode scale.
 		after 30000 stop_scanner
 		return
 	}
@@ -2464,6 +3068,16 @@ proc ble_connect_to_scale {} {
 		return
 	}
 
+	# Covers startup, saved-address reconnects, watchdog retries and UI selection.
+	if {[::lumicurve::selected]} {
+		if {![::lumicurve::may_connect]} {
+			::lumicurve::ensure_scan
+			return
+		}
+		# Never let a pending connection bypass the advertisement gate via reconnect.
+		if {$::currently_connecting_scale_handle != 0} { return 0 }
+	}
+
 	if {$::currently_connecting_scale_handle != 0} {
 		if {$::android && $::settings(scale_type) eq "decentscale"} {
 			return
@@ -2508,6 +3122,7 @@ proc ble_connect_to_scale {} {
 		return 1
 	}
 	set ::currently_connecting_scale_handle $handle
+	if {[::lumicurve::selected]} { ::lumicurve::begin $handle }
 	if {$guarded} {
 		set ::scale_connect_deadline [after 10000 [list scale_connect_timeout $generation $handle $address]]
 	}
@@ -2698,9 +3313,24 @@ proc de1_ble_handler { event data } {
 	set handle ""
 	dict with data {
 
+		# A scale read or ACK must not unlock an unrelated machine command.
+		if {$event in {characteristic descriptor} &&
+			(([info exists handle] && $::lumicurve::handle != 0 && $handle eq $::lumicurve::handle) ||
+			([::lumicurve::selected] && [info exists address] &&
+			[string equal -nocase $address $::settings(scale_bluetooth_address)]))} {
+			::lumicurve::gatt $event $data $event_time
+			return
+		}
+
 		switch -- $event {
 
 			scan {
+				if {[::lumicurve::selected] && [string equal -nocase $address $::settings(scale_bluetooth_address)] &&
+					(![info exists name] || ![::lumicurve::name_matches $name $address])} {
+					::lumicurve::observe $address $data
+					return
+				}
+				if {![info exists name]} { return }
 				::bt::msg -DEBUG "de1_ble_handler: Device $name found at address $address ($data_for_log)"
 
 				if {[string first DE1 $name] == 0 || [string first BENGLE [string toupper $name]] == 0} {
@@ -2765,6 +3395,9 @@ proc de1_ble_handler { event data } {
 					append_to_peripheral_list $address $name "ble" "scale" "smartchef"
 				} elseif {[string first "Microbalance" $name] == 0 } {
 					append_to_peripheral_list $address $name "ble" "scale" "difluid"
+				} elseif {[::lumicurve::name_matches $name $address]} {
+					append_to_peripheral_list $address $name "ble" "scale" "lumicurve"
+					::lumicurve::observe $address $data
 				} elseif {[string first "TIMEMORE" $name] == 0 } {
 					append_to_peripheral_list $address $name "ble" "scale" "timemore_dot"
 				} else {
@@ -2785,6 +3418,7 @@ proc de1_ble_handler { event data } {
 						de1_disconnect_handler $handle
 
 					} elseif {$address == $::settings(scale_bluetooth_address)} {
+						if {[::lumicurve::selected] && ![::lumicurve::current $handle]} { return }
 						::bt::msg -NOTICE "scale $::settings(scale_type) disconnected $data_for_log"
 
 						scale_disconnect_handler $handle
@@ -2869,6 +3503,10 @@ proc de1_ble_handler { event data } {
 
 					} elseif {$::de1(scale_device_handle) == 0 && $address == $::settings(scale_bluetooth_address)} {
 
+						if {[::lumicurve::selected] && ![::lumicurve::current $handle]} {
+							catch { ble close $handle }
+							return
+						}
 						clear_scale_connect_attempt
 						set ::de1(scale_connectivity) "ble"
 						set ::de1(scale_device_handle) $handle
@@ -2974,6 +3612,9 @@ proc de1_ble_handler { event data } {
 						} elseif {$::settings(scale_type) == "varia_aku"} {
 							append_to_peripheral_list $address $::settings(scale_bluetooth_name) "ble" "scale" "varia_aku"
 							after 200 varia_aku_enable_weight_notifications
+						} elseif {$::settings(scale_type) == "lumicurve"} {
+							::lumicurve::connected
+							if {![::lumicurve::current $handle]} { return }
 						} elseif {$::settings(scale_type) == "timemore_dot"} {
 							append_to_peripheral_list $address $::settings(scale_bluetooth_name) "ble" "scale" "timemore_dot"
 							after 200 timemore_dot_enable_weight_notifications

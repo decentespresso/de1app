@@ -793,7 +793,8 @@ proc scale_disconnect_handler { handle } {
 	}
 
 	::comms::discard_scale_ble_queue $handle
-	if {![::comms::scale_ble_isolated]} {set ::de1(wrote) 0}
+	# The Lumicurve driver frees the queue itself, and only when it owns it.
+	if {![::comms::scale_ble_isolated] && [ifexists ::settings(scale_type)] ne "lumicurve"} {set ::de1(wrote) 0}
 	catch {
 		ble close $handle
 	}

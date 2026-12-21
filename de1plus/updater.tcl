@@ -639,6 +639,25 @@ proc verify_decent_tls_certificate {} {
     return $status
 }
 
+# Update hooks: extensions that install things of their own (decent_commons:
+# skins, extensions and profiles from Decent Commons) add a proc here, called
+# with "check" (return how many updates it has) when the app checks for an
+# update, and with "apply" (install them, return how many) when the app updates.
+# Each call is caught: a failing hook never stops the app's own update.
+if {![info exists ::app_update_hooks]} { set ::app_update_hooks {} }
+
+proc run_app_update_hooks {phase} {
+    set total 0
+    foreach hook $::app_update_hooks {
+        if {[catch { set n [$hook $phase] } err]} {
+            msg -ERROR "app update hook $hook $phase failed: $err"
+            continue
+        }
+        if {[string is integer -strict $n]} { incr total $n }
+    }
+    return $total
+}
+
 proc schedule_app_update_check {} {
     # 3am is when we check for an app update
     set update_time [expr {3 * 60 * 60}]
@@ -714,6 +733,18 @@ proc check_timestamp_for_app_update_available_async_part2 { remote_timestamp_in 
 
         return -1
     } elseif {$local_timestamp == $remote_timestamp} {
+
+        # the app is up to date: extensions may still have updates of their own
+        if {[run_app_update_hooks check] > 0} {
+            msg -NOTICE "extension updates available"
+            if {$check_only != 1} {
+                set ::de1(app_update_button_label) [translate "Update available"]
+                if {$::de1(current_context) == "sleep" || $::de1(current_context) == "saver"} {
+                    start_app_update
+                }
+            }
+            return $local_timestamp
+        }
 
         if {$check_only != 1} {
             set ::de1(app_update_button_label) [translate "Up to date"];             
@@ -1233,6 +1264,11 @@ proc start_app_update {} {
         write_file "[homedir]/manifest.txt" $remote_manifest
         msg -NOTICE "successful update"
         unset -nocomplain ::de1(firmware_crc) 
+
+        # then what extensions installed themselves (decent_commons)
+        set ::de1(app_update_button_label) [translate "Updating extensions"]
+        catch { .hello configure -text $::de1(app_update_button_label) }
+        incr files_moved [run_app_update_hooks apply]
 
         if {$files_moved > 0} {
             set ::de1(app_update_button_label) "[translate "Updated"] $files_moved"; 

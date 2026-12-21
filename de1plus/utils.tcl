@@ -823,12 +823,14 @@ proc translate {english {istoast 0} } {
     # if no translation found, return the english text
     if {$::android != 1} {
         if {[info exists ::already_shown_trans($english)] != 1} {
-            set t [subst {"$english" \{}]
+            set kv {}
             foreach {l d} [translation_langs_array] {
-                set translation($l) $english
-                append t [subst {$l "$english" }]
+                lappend kv $l $english
             }
-            append t "\}"
+            # [list] quotes phrases containing " { } $ or \ safely, and the leading newline
+            # keeps the new entry off the end of a file that has no trailing newline
+            # (either case used to make the whole translation.tcl unloadable).
+            set t "\n[list $english $kv]"
             msg -NOTICE "Appending new phrase: '$english' to [homedir]/translation.tcl"
             append_file "[homedir]/translation.tcl" [encoding convertto utf-8 $t]
 
@@ -1641,6 +1643,22 @@ proc load_settings {} {
 	# plugins list: plugins init loads straight from enabled_plugins, so the skip
 	# list alone would leave it loading for everyone who already has it on.
 	set ::settings(enabled_plugins) [lsearch -all -inline -not -exact $::settings(enabled_plugins) "decentscale_off"]
+	# A skin that no longer comes with the app (it moved to Decent Commons) is
+	# missing after a fresh install with restored settings: start on Insight
+	# instead of failing, and let the decent_commons extension reinstall it.
+	if {[ifexists ::settings(skin)] ne "" && ![file exists "[homedir]/skins/$::settings(skin)/skin.tcl"]} {
+		msg -WARNING "skin '$::settings(skin)' is not installed: using Insight"
+		set ::skin_missing $::settings(skin)
+		set ::settings(skin) "Insight"
+	}
+	# Decent Commons (finding, installing and updating skins, extensions and
+	# profiles) is turned on once for everyone; turned off later, it stays off.
+	if {[ifexists ::settings(decent_commons_turned_on)] ne "1"} {
+		if {"decent_commons" ni $::settings(enabled_plugins)} {
+			set ::settings(enabled_plugins) [linsert $::settings(enabled_plugins) 0 decent_commons]
+		}
+		set ::settings(decent_commons_turned_on) 1
+	}
 
     #set ::de1(language_rtl) 1
     
@@ -2128,10 +2146,24 @@ proc decaid_app_candidates {platform} {
 }
 
 # Uncached check. Unsupported platforms count as installed, so the link is never offered there.
+# Decaid's APK has minSdk 28 (Android 9). Older Android refuses it with "There was a problem parsing the package".
+set ::decaid_android_min_sdk 28
+
+# Android API level, or 0 when unknown.
+proc decaid_android_sdk {} {
+	if {[catch {osbuildinfo_as_dict [borg osbuildinfo]} bi]} { return 0 }
+	set sdk [expr {[dict exists $bi version.sdk] ? [dict get $bi version.sdk] : 0}]
+	if {![string is integer -strict $sdk]} { return 0 }
+	return $sdk
+}
+
 proc decaid_check_installed {platform} {
 	if {[decaid_env DE1_DECAID_PRETEND_MISSING] ne ""} { return 0 }
 	switch -- $platform {
 		android {
+			# too old for Decaid: count it as installed so no link is offered
+			set sdk [decaid_android_sdk]
+			if {$sdk > 0 && $sdk < $::decaid_android_min_sdk} { return 1 }
 			if {[catch {borg packageinfo net.tadel.reaprime} info]} { return 0 }
 			return [expr {[llength $info] > 0}]
 		}
@@ -2176,12 +2208,29 @@ proc decaid_install_tapped {} {
 	if {[ifexists ::decaid_install_busy 0] || [decaid_is_installed 0]} { return }
 	if {[decaid_asset_name [decaid_platform] $::tcl_platform(machine)] eq ""} { return }
 	dui page open_dialog dui_confirm_dialog \
-		[translate "Download and install Decaid, Decent's new app? The download is 50 to 120 MB."] \
+		[translate "Download and install Decaid, Decent's new app?"] \
 		[list [translate "Install"] [translate "Cancel"]] \
 		-coords {0.5 0.5} -anchor center -size {1500 450} -disable_items 1 -return_callback ::decaid_install_confirmed
+	# white out the page behind this dialog; the shared backdrop is transparent for other dialogs.
+	# Tk widgets (e.g. the Connect lists) always draw above canvas shapes, so hide them too.
+	set can [dui canvas]
+	set ::decaid_hidden_widgets {}
+	catch { $can itemconfigure _dlg_bg -fill white }
+	foreach item [$can find all] {
+		if {[$can type $item] eq "window" && [$can itemcget $item -state] ne "hidden"} {
+			lappend ::decaid_hidden_widgets $item [$can itemcget $item -state]
+			$can itemconfigure $item -state hidden
+		}
+	}
 }
 
 proc decaid_install_confirmed {{choice {}}} {
+	catch {
+		set can [dui canvas]
+		$can itemconfigure _dlg_bg -fill {}
+		foreach {item state} [ifexists ::decaid_hidden_widgets] { $can itemconfigure $item -state $state }
+	}
+	set ::decaid_hidden_widgets {}
 	if {$choice eq "1"} { after 100 decaid_install }
 }
 
@@ -2196,17 +2245,37 @@ proc decaid_download_dir {platform} {
 	return /tmp
 }
 
+# APKs before 1.46.1.217 (patch 09) have no FileProvider or REQUEST_INSTALL_PACKAGES, so Android silently drops our
+# install intent. Our own provider authorities are always visible to us, so its presence identifies a capable APK.
+proc decaid_android_can_install_apk {} {
+	if {[catch {borg providerinfo} providers]} { return 0 }
+	return [expr {"com.decentespresso.de1app.fileprovider" in $providers}]
+}
+
 proc decaid_install {} {
 	if {[ifexists ::decaid_install_busy 0]} { return }
-	set ::decaid_install_busy 1
 	set platform [decaid_platform]
 	set asset [decaid_asset_name $platform $::tcl_platform(machine)]
+	if {$platform eq "android" && ![decaid_android_can_install_apk]} {
+		# hand the download to the browser, which is allowed to install APKs
+		msg -NOTICE "Decaid install: this APK can't install apps, opening [decaid_download_url $asset] in the browser"
+		if {[catch {borg activity android.intent.action.VIEW [decaid_download_url $asset]} err]} {
+			msg -ERROR "Decaid install: couldn't open the browser: $err"
+			decaid_set_status [translate "Install failed"]
+		} else {
+			decaid_set_status [translate "See browser"]
+		}
+		set ::decaid_installed_checked 0
+		after 15000 {decaid_set_status ""}
+		return
+	}
+	set ::decaid_install_busy 1
 	set file [file join [decaid_download_dir $platform] $asset]
 	msg -NOTICE "Decaid install: downloading [decaid_download_url $asset] to '$file'"
 	set failed [catch {
-		decaid_set_status [translate "Downloading Decaid"]
+		decaid_set_status [translate "Downloading"]
 		decaid_download [decaid_download_url $asset] $file
-		decaid_set_status [translate "Installing Decaid"]
+		decaid_set_status [translate "Installing"]
 		decaid_install_file $platform $file
 	} err]
 	set ::decaid_install_busy 0
@@ -2214,14 +2283,15 @@ proc decaid_install {} {
 	if {!$failed} {
 		msg -NOTICE "Decaid install: done"
 		if {$platform eq "android"} {
-			# Android's installer takes over from here; the link hides once the package shows up
-			decaid_set_status [translate "Finish installing Decaid on screen"]
+			# Android's installer takes over from here; the link hides once the package shows up.
+			# The status replaces the link text, so every status must stay as short as "[install Decaid]".
+			decaid_set_status [translate "Installing"]
 		} else {
-			decaid_set_status [translate "Decaid installed"]
+			decaid_set_status [translate "Installed"]
 		}
 	} else {
 		msg -ERROR "Decaid install failed: $err"
-		decaid_set_status [translate "Decaid install failed"]
+		decaid_set_status [translate "Install failed"]
 	}
 	after 15000 {decaid_set_status ""}
 }
@@ -2232,7 +2302,7 @@ proc decaid_download_progress {dltotal dlnow ultotal ulnow} {
 		if {$now - $::_decaid_dl_last >= 250} {
 			set ::_decaid_dl_last $now
 			if {$dltotal > 0} {
-				decaid_set_status "[translate {Downloading Decaid}] [expr {int(100.0 * $dlnow / $dltotal)}]%"
+				decaid_set_status "[translate {Downloading}] [expr {int(100.0 * $dlnow / $dltotal)}]%"
 			} else {
 				catch { update }
 			}

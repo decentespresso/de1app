@@ -1789,9 +1789,8 @@ proc skin_directories {} {
 	set dirs [lsort -dictionary [glob -nocomplain -tails -directory "[homedir]/skins/" *]]
 	set dd {}
 
-	# overriding settings to include Insight Dark now
-	# SWDark4
-	set ::settings(most_popular_skins) [list Insight "Insight Dark" MimojaCafe Metric DSx MiniMetric DSx2 Streamline "Streamline Dark"]
+	# the skins that come with the app (December 2026: the rest moved to Decent Commons)
+	set ::settings(most_popular_skins) [list Insight "Insight Dark" DSx2 Streamline "Streamline Dark"]
 
 	foreach d $dirs {
 		if {$d == "CVS" || $d == "example"} {
@@ -1800,7 +1799,11 @@ proc skin_directories {} {
 	    
 		if {[ifexists ::settings(show_only_most_popular_skins)] == 1 && [ifexists ::settings(most_popular_skins)] != ""} {
 			#puts "'$d' '[ifexists ::settings(most_popular_skins)]'"
-			if {[lsearch -exact [string toupper [ifexists ::settings(most_popular_skins)]] [string toupper $d] ] == -1} {
+			# also always show the skin in use, and skins installed from Decent Commons
+			set _from_commons 0
+			catch { set _from_commons [dict exists $::plugins::decent_commons::settings(installed) "skin/$d"] }
+			if {[lsearch -exact [string toupper [ifexists ::settings(most_popular_skins)]] [string toupper $d] ] == -1 \
+					&& $d ne [ifexists ::settings(skin)] && !$_from_commons} {
 				continue
 			}
 		}
@@ -2354,11 +2357,12 @@ proc fill_specific_profiles_listbox { widget selected_profile_name hide_mode} {
 
 		set pcnt [ifexists ::profile_shot_count($d)]
 
-		if {[language] != "en" && [ifexists profile(profile_language)] == "en" && [ifexists profile(author)] == "Decent"} {
-			set p [translate $ptitle]
+		if {[ifexists profile(author)] == "Decent" && [ifexists profile(profile_language)] ne ""} {
+			set p [translate_from_language $ptitle $profile(profile_language)]
 		} else {
 			set p $ptitle
 		}
+		set ptranslated $p
 
 		if {$hide_mode != 1} {
 			if {[ifexists profile(profile_hide)] == 1} {
@@ -2407,7 +2411,8 @@ proc fill_specific_profiles_listbox { widget selected_profile_name hide_mode} {
 		set ::profile_number_to_directory($cnt) $d
 	
 
-		if {[string tolower $selected_profile_name] == [string tolower [ifexists profile(profile_title)]]} {
+		if {[string tolower $selected_profile_name] == [string tolower [ifexists profile(profile_title)]]
+			|| [string tolower $selected_profile_name] == [string tolower $ptranslated]} {
 			set selected_profile_number $cnt
 		} elseif {[language] != "en"} {
 			if {[string tolower $selected_profile_name] == [string tolower [translate [ifexists profile(profile_title)]]]} {
@@ -2508,6 +2513,10 @@ proc highlight_extension {} {
 	foreach {name value} { "Version:" version "Author:" author "Contact:" contact "\n" description} {
 		set conf [set ::plugins::${plugin}::${value}]
 		if { $conf != {} } {
+			if {$value eq "description"} {
+				# extension descriptions are English text written by each extension's author
+				set conf [translate $conf]
+			}
 			append description "[translate $name] $conf\n"
 		}
 	}
@@ -2563,7 +2572,8 @@ proc fill_extensions_listbox {} {
 		}
 		
 		if { [info exists ::plugins::${plugin}::name ] && [subst \$::plugins::${plugin}::name] ne "" } {
-			set plugin_name [subst \$::plugins::${plugin}::name]
+			# a display name set by the extension is English text; a bare folder name (e.g. DYE) is not translated
+			set plugin_name [translate [subst \$::plugins::${plugin}::name]]
 		} else {
 			set plugin_name $plugin
 		}
@@ -3095,6 +3105,80 @@ proc change_scale_bluetooth_device {} {
 }
 
 
+# Return a Decent profile's title or notes in the current language, given that
+# the text is currently in language $from. A Decent profile is translated from
+# English the first time it is selected in another language, and the result is
+# stored (settings.tdb, and the profile file if the user saves it) with
+# profile_language set to that language. Without this, switching from e.g.
+# German to French kept the German title ("Raos Allongé") for good. We find the
+# English original by looking the text up in the translation table under $from,
+# then translate that. Text that isn't in the table (the user renamed the profile
+# or rewrote its notes) is returned unchanged.
+proc translate_from_language {text from} {
+	if {$text eq "" || $from eq "" || $from eq [language]} {
+		return $text
+	}
+	if {$from eq "en"} {
+		return [translate $text]
+	}
+
+	global translation
+	if {![info exists ::translation_reverse($from)]} {
+		# build a reverse map (text in $from -> English) once per language
+		set cols [list $from]
+		if {$from eq "ar"} { lappend cols arb }
+		if {$from eq "he"} { lappend cols heb }
+		set rev [dict create]
+		foreach {english langs} [array get translation] {
+			catch {
+				foreach c $cols {
+					if {[dict exists $langs $c]} {
+						set t [dict get $langs $c]
+						if {$t ne "" && ![dict exists $rev $t]} {
+							dict set rev $t $english
+						}
+					}
+				}
+			}
+		}
+		set ::translation_reverse($from) $rev
+	}
+
+	if {[dict exists $::translation_reverse($from) $text]} {
+		return [translate [dict get $::translation_reverse($from) $text]]
+	}
+	return $text
+}
+
+# Bring the loaded profile's title and notes into the current language, if it is
+# a Decent profile stored in another language. Called by select_profile, and at
+# startup, where the profile comes straight from settings.tdb (a language change
+# needs a restart, so this is when a stale translation gets fixed).
+proc retranslate_current_profile {} {
+	if {[ifexists ::settings(author)] ne "Decent"} {
+		return
+	}
+	set from [ifexists ::settings(profile_language)]
+	if {$from eq "" || $from eq [language]} {
+		return
+	}
+
+	set oldtitle [ifexists ::settings(profile_title)]
+	set newtitle [translate_from_language $oldtitle $from]
+	set ::settings(profile_notes) [translate_from_language [ifexists ::settings(profile_notes)] $from]
+	set ::settings(profile_title) $newtitle
+	set ::settings(profile_language) [language]
+
+	if {$newtitle ne $oldtitle} {
+		msg -NOTICE "retranslated profile title '$oldtitle' ($from) to '$newtitle' ([language])"
+		foreach v {profile original_profile_title profile_to_save} {
+			if {[ifexists ::settings($v)] eq $oldtitle} {
+				set ::settings($v) $newtitle
+			}
+		}
+	}
+}
+
 proc select_profile { profile } {
 
 	msg -NOTICE "select_profile: '$profile'"
@@ -3135,13 +3219,10 @@ proc select_profile { profile } {
 
 	set ::settings(profile_filename) $profile
 
-	if {[language] != "en" && $::settings(profile_language) == "en" && [ifexists ::settings(author)] == "Decent"} {
-		# the first time this profile is loaded into another language, we should try to translate the
-		# title and notes to the local language
-		set ::settings(profile_notes) [translate $::settings(profile_notes)]
-		set ::settings(profile_title) [translate $::settings(profile_title)]
-		set ::settings(profile_language) [language]
-	}
+	# the first time this profile is loaded into another language, translate the title and
+	# notes to the local language (also from a language other than English, if the
+	# profile was saved while the app was in that language)
+	retranslate_current_profile
 	set ::settings(original_profile_title) $::settings(profile_title)
 
 	set ::settings(settings_profile_type) [::profile::fix_profile_type $::settings(settings_profile_type)]

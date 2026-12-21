@@ -33,6 +33,10 @@ proc userdata_append {description command vital args} {
 
 proc ble_queue_ack {handle args} {lappend ::ackHandles $handle}
 
+# bluetooth.tcl registers the Lumicurve driver's event listeners when sourced.
+namespace eval ::device::scale::event::listener {proc on_disconnect_add {args} {}}
+namespace eval ::de1::event::listener {proc on_major_state_change_add {args} {}}
+
 source [file join $::appDir bluetooth.tcl]
 
 proc setupScale {} {

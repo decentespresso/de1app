@@ -17,7 +17,9 @@
 # verifies that before sealing.
 #
 # Build the two inputs first:
-#   arm64 : ~/iwish/build-uw-arm64/undroidwish   (already built)
+#   arm64 : misc/desktop_app/osx_arm64/undroidwish-arm64 (committed; = undroidwish-arm64
+#           v0.3-alpha, the first arm64 build with the Retina fix. The older
+#           ~/iwish/build-uw-arm64/undroidwish predates it and is refused below.)
 #   x86_64: ~/iwish/build-uw-x86/undroidwish     (~/iwish/build-uw-x86.sh)
 #
 # Usage:
@@ -102,6 +104,12 @@ check_input() {
     [ "$got" = "$want" ] || { echo "ERROR: $f is arch '$got', expected '$want'" >&2; exit 1; }
     otool -arch "$want" -l "$f" 2>/dev/null | grep -q '__zipfs' \
         || { echo "ERROR: $f ($want) has no __zipfs section — it's the appended-zip 'build', not 'ebuild'. Cannot notarize." >&2; exit 1; }
+    # Retina fix (undroidwish patch 11, SDL_RenderSetLogicalSize on macOS): without
+    # it de1app draws into the top-left quarter of the window on any 2x display.
+    # The patch adds the UNDROIDWISH_DPI_LOG debug switch, so its string marks a
+    # fixed build. (The 2026-08 DMG shipped a pre-fix arm64 slice.)
+    strings -a -arch "$want" "$f" 2>/dev/null | grep 'UNDROIDWISH_DPI_LOG' >/dev/null \
+        || { echo "ERROR: $f ($want) lacks the macOS Retina fix (patch 11) — UI would draw in a quarter of the window. Use undroidwish-arm64 v0.3+ / a patched x86 CI build." >&2; exit 1; }
 }
 check_input "$ARM_WISH" arm64
 check_input "$X86_WISH" x86_64

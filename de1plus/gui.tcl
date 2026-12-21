@@ -2103,6 +2103,12 @@ proc ui_startup {} {
 	# "flow limit: off". In-memory only; the profile file is not modified.
 	::profile::apply_default_flow_limit_to_pressure_steps
 
+	# Same reason: a Decent profile whose title and notes were translated while the
+	# app was in another language (e.g. German "Raos Allongé" after switching to
+	# French) would otherwise keep the old language. A language change needs a
+	# restart, so this is where it gets fixed.
+	retranslate_current_profile
+
 	# Auto-size the UI to the LIVE display.  de1app's 0-10000 coordinate space
 	# scales to screen_size_{width,height}, so setting them to the real screen
 	# makes the UI fit whatever resolution it runs at.  This is every non-Android
