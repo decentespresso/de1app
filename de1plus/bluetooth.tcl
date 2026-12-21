@@ -2796,6 +2796,11 @@ proc request_scale_scan_stop {scanner address attempt} {
 	}
 }
 
+proc ble_scanner_is_idle {scanner} {
+	expr {$scanner ne "" && ![catch {dict get [ble info $scanner] state} state]
+		&& $state eq "idle"}
+}
+
 proc scale_scan_stop_timeout {scanner address attempt} {
 	if {$::scale_scan_handoff ne [list $scanner $address stopping $attempt]} {
 		return
@@ -2804,7 +2809,7 @@ proc scale_scan_stop_timeout {scanner address attempt} {
 		set ::scale_scan_handoff {}
 		return
 	}
-	if {![catch {dict get [ble info $scanner] state} state] && $state eq "idle"} {
+	if {[ble_scanner_is_idle $scanner]} {
 		scale_scan_stopped $scanner
 	} elseif {$attempt < 2} {
 		request_scale_scan_stop $scanner $address [expr {$attempt + 1}]
@@ -2815,9 +2820,6 @@ proc scale_scan_stop_timeout {scanner address attempt} {
 }
 
 proc stop_scan_before_scale_connect {} {
-	if {!$::android || $::settings(scale_type) ne "decentscale"} {
-		return 0
-	}
 	if {$::scale_scan_handoff ne {}} {
 		return 1
 	}
@@ -3078,9 +3080,10 @@ proc ble_connect_to_scale {} {
 		if {$::currently_connecting_scale_handle != 0} { return 0 }
 	}
 
+	set guarded [::comms::is_android_decentscale]
 	if {$::currently_connecting_scale_handle != 0} {
-		if {$::android && $::settings(scale_type) eq "decentscale"} {
-			return
+		if {$guarded} {
+			return 0
 		}
 		#::bt::msg -INFO "Already trying to connect to Scale, so don't try again"
 		::bt::msg -INFO "Already trying to connect to Scale, so try a reconnect request to see if that helps"
@@ -3091,12 +3094,12 @@ proc ble_connect_to_scale {} {
 		ble reconnect $::currently_connecting_scale_handle
 		return 0
 	}
-	if {[stop_scan_before_scale_connect]} {
-		return
+	if {$guarded && [stop_scan_before_scale_connect]} {
+		return 0
 	}
 
 	if {[llength $::de1(cmdstack)] > 2 && $::settings(scale_type) != "atomheart_eclair"
-		&& !($::android && $::settings(scale_type) eq "decentscale")} {
+		&& !$guarded} {
 		::bt::msg -INFO "Too much backpressure, waiting with the connect"
 		::comms::msg -INFO "Current cmd: ([llength $::de1(cmdstack)]) >>>" \
 			[lindex [lindex $::de1(cmdstack) 0] 0]
@@ -3111,7 +3114,6 @@ proc ble_connect_to_scale {} {
 	#remove_matching_ble_queue_entries {^SCALE:}
 
 	set address $::settings(scale_bluetooth_address)
-	set guarded [expr {$::android && $::settings(scale_type) eq "decentscale"}]
 	set callback de1_ble_handler
 	if {$guarded} {
 		set generation [incr ::scale_connect_generation]
@@ -3625,8 +3627,7 @@ proc de1_ble_handler { event data } {
 						if {$::de1(device_handle) != 0} {
 							# if we're connected to both the scale and the DE1, stop scanning
 							stop_scanner
-						} elseif {$::android && $::settings(scale_type) eq "decentscale"
-							&& $::settings(bluetooth_address) ne ""} {
+						} elseif {[::comms::is_android_decentscale] && $::settings(bluetooth_address) ne ""} {
 							after 0 scanning_restart
 						}
 
@@ -3660,7 +3661,7 @@ proc de1_ble_handler { event data } {
 
 					if {$access eq "r" || $access eq "c"} {
 						if {$access eq "r"} {
-						ble_queue_ack $handle $event $access $cuuid
+							ble_queue_ack $handle $event $access $cuuid
 						}
 
 						if {$suuid eq $::de1(suuid) \
@@ -4364,7 +4365,11 @@ proc scanning_restart {} {
 		}
 		set ::scale_scan_handoff {}
 	}
-	if {$::scanning == 1 || ($::android && $::scale_scan_handoff ne {})} {
+	if {$::android && $::scale_scan_handoff ne {}} {
+		return
+	}
+	# AndroWish sends no idle event if the scan never started (e.g. Bluetooth was off).
+	if {$::scanning == 1 && (!$::android || ![ble_scanner_is_idle $::ble_scanner])} {
 		return
 	}
 

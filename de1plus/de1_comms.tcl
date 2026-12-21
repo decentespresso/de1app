@@ -53,9 +53,12 @@ proc comms_msg {args} {
 	}
 }
 
+proc ::comms::is_android_decentscale {} {
+	expr {[ifexists ::android] eq "1" && [ifexists ::settings(scale_type)] eq "decentscale"}
+}
+
 proc ::comms::scale_ble_isolated {} {
-	expr {[ifexists ::has_bluetooth 0] && [ifexists ::android] eq "1" &&
-		[ifexists ::settings(scale_type)] eq "decentscale" &&
+	expr {[ifexists ::has_bluetooth 0] && [::comms::is_android_decentscale] &&
 		[ifexists ::de1(scale_connectivity)] ne "usb"}
 }
 

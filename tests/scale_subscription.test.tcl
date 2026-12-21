@@ -216,6 +216,40 @@ test android-scale-stop-retries-are-bounded-but-accept-late-idle {} -setup setup
 
 proc android_scan_permission_missing {} {return {}}
 
+test android-search-recovers-without-idle-event {Bluetooth was off when Search ran} -setup setupScan -body {
+	set ::has_bluetooth 1
+	set ::de1(device_handle) ble-machine
+	set ::nativeScanState idle
+	stop_scanner
+	scanning_restart
+	list $::scanning $::nativeCalls
+} -result {1 {{stop scanner1} {info scanner1} {start scanner1}}}
+
+test android-search-requires-confirmed-idle {} -setup setupScan -body {
+	set ::has_bluetooth 1
+	scanning_restart
+	unset ::nativeScanState
+	scanning_restart
+	list $::scanning $::nativeCalls
+} -result {1 {{info scanner1} {info scanner1}}}
+
+test android-search-respects-pending-scale-handoff {} -setup setupScan -body {
+	set ::has_bluetooth 1
+	set deferred [ble_connect_to_scale]
+	set ::nativeScanState idle
+	scanning_restart
+	de1_ble_handler connection {handle scanner1 state idle}
+	scanning_restart
+	scanSettle
+	list $deferred $::nativeCalls
+} -result {0 {{stop scanner1} {connect AA:BB:CC:DD:EE:FF false}}}
+
+test android-scale-pending-connect-returns-zero {} -setup setupScan -body {
+	set ::scanning 0
+	ble_connect_to_scale
+	list [ble_connect_to_scale] $::nativeCalls
+} -result {0 {{connect AA:BB:CC:DD:EE:FF false}}}
+
 test android-search-retires-stalled-scanner-and-waits-for-new-idle {} -setup setupScan -body {
 	ble_connect_to_scale
 	runScanTimeout
