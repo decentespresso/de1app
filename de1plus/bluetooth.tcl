@@ -1624,14 +1624,21 @@ namespace eval ::lumicurve {
 		set scan_rest_until 0
 	}
 
+	# iOS (iWish) scans report a peripheral UUID, not the MAC address.
+	proc is_mac {address} {
+		regexp {^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$} $address
+	}
+
+	# On iOS the name can't be checked against the address here; advertised_mode
+	# checks it against the MAC inside the advertisement instead.
 	proc name_matches {name address} {
-		expr {[regexp {^LC-[0-9A-Fa-f]{4}$} $name] &&
-			[string equal -nocase [string range $name 3 end] [string range [string map {: {}} $address] end-3 end]]}
+		expr {[regexp {^LC-[0-9A-Fa-f]{4}$} $name] && (![is_mac $address] ||
+			[string equal -nocase [string range $name 3 end] [string range [string map {: {}} $address] end-3 end]])}
 	}
 
 	# Raw AD, including Length and Type. The first two bytes of the 20-byte
 	# manufacturer payload are battery and MAC[0], NOT a fixed company ID.
-	proc advertised_mode {record address} {
+	proc advertised_mode {record address {name ""}} {
 		binary scan $record cu* bytes
 		set size [llength $bytes]
 		set mode -1
@@ -1644,7 +1651,12 @@ namespace eval ::lumicurve {
 			set payload [lrange $bytes [expr {$pos + 2}] [expr {$pos + $length}]]
 			set mac {}
 			foreach byte [lrange $payload 1 6] { lappend mac [format %02X $byte] }
-			if {![string equal -nocase [join $mac :] $address] || [lindex $payload 0] > 100} { return -1 }
+			if {[is_mac $address]} {
+				if {![string equal -nocase [join $mac :] $address]} { return -1 }
+			} elseif {![string equal -nocase [string range $name 3 end] [join [lrange $mac 4 5] ""]]} {
+				return -1
+			}
+			if {[lindex $payload 0] > 100} { return -1 }
 			set mode [expr {[lindex $payload 7] & 7}]
 		}
 		return $mode
@@ -1657,7 +1669,7 @@ namespace eval ::lumicurve {
 		set mode -1
 		if {[dict exists $data name] && [name_matches [dict get $data name] $address] &&
 			[dict exists $data scandata]} {
-			set mode [advertised_mode [dict get $data scandata] $address]
+			set mode [advertised_mode [dict get $data scandata] $address [dict get $data name]]
 		}
 		set now [clock milliseconds]
 		set since $now

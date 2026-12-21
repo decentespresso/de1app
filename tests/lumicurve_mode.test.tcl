@@ -345,6 +345,46 @@ test lumicurve-scan-backoff-5 {a user search during the rest stops normally} -se
     list $::scanning $::ble_calls
 } -result {0 {{stop scanner-test}}}
 
+# iOS (iWish): the scan address is a peripheral UUID, and scandata holds only the
+# manufacturer record that the bridge rebuilds from CoreBluetooth's parsed fields.
+set ::ios_uuid 6F1C2B3A-4D5E-4F60-8172-93A4B5C6D7E8
+proc ios_advertisement {mode {battery 54}} {
+    set payload [binary format c $battery][binary format H* c0ffee123456][binary format c $mode][binary format x12]
+    return [binary format cc [expr {[string length $payload] + 1}] 255]$payload
+}
+proc ios_scan {mode {name LC-3456}} {
+    de1_ble_handler scan [dict create address $::ios_uuid name $name rssi -60 services {} mfr {} scandata [ios_advertisement $mode]]
+}
+
+test lumicurve-ios-match-1 {a UUID address is checked by the name against the MAC in the advertisement} -body {
+    list [::lumicurve::name_matches LC-3456 $::ios_uuid] [::lumicurve::name_matches Decent $::ios_uuid] \
+        [::lumicurve::advertised_mode [ios_advertisement 0] $::ios_uuid LC-3456] \
+        [::lumicurve::advertised_mode [ios_advertisement 2] $::ios_uuid LC-3456] \
+        [::lumicurve::advertised_mode [ios_advertisement 0] $::ios_uuid LC-3457] \
+        [::lumicurve::advertised_mode [ios_advertisement 0] $::ios_uuid]
+} -result {1 0 0 2 -1 -1}
+
+test lumicurve-ios-scan-1 {iOS scan events list the scale and connect on fresh basic mode} -setup reset_lab -body {
+    set ::settings(scale_bluetooth_address) $::ios_uuid
+    ios_scan 0
+    set first $::ble_calls
+    incr ::now 500
+    ios_scan 0
+    list [dict get [lindex $::peripheral_device_list 0] devicefamily] $first $::ble_calls
+} -result [list lumicurve {} [list [list connect $::ios_uuid de1_ble_handler false]]]
+
+test lumicurve-ios-scan-2 {iOS scan events in another mode never connect} -setup reset_lab -body {
+    set ::settings(scale_bluetooth_address) $::ios_uuid
+    ios_scan 1; incr ::now 500; ios_scan 1
+    set ::ble_calls
+} -result {}
+
+test lumicurve-ios-scan-3 {another LC scale seen from the same UUID is rejected} -setup reset_lab -body {
+    set ::settings(scale_bluetooth_address) $::ios_uuid
+    ios_scan 0 LC-9999; incr ::now 500; ios_scan 0 LC-9999
+    set ::ble_calls
+} -result {}
+
 test lumicurve-transient-basic-1 {one old basic advertisement after a mode change cannot cause reconnect} -setup reset_lab -body {
     observe 0; ble_connect_to_scale
     incr ::now 10; observe 1; ble_connect_to_scale
