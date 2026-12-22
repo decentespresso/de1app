@@ -535,7 +535,7 @@ namespace eval ::profile {
             ] {
                 foreach inname $innames {
                     if {[info exists props($inname)]} {
-                        huddle append huddle_step $outname $props($inname)
+                        huddle append huddle_step $outname [huddle string $props($inname)]
                         break
                     }
                 }
@@ -696,6 +696,7 @@ namespace eval ::profile {
     # JSON text -> legacy settings list, or "" when it is not a usable v2
     # profile (so the caller can refuse it rather than load an empty profile).
     proc v2_json_to_legacy {json_text} {
+        set json_text [string trimleft $json_text \uFEFF]
         if {[catch {::json::json2dict $json_text} v2]} {
             msg -WARNING [namespace current] v2_json_to_legacy: "not parseable as JSON: $v2"
             return ""
