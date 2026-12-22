@@ -73,6 +73,24 @@ proc fireHdsTimeout {} {
 	{*}$callback
 }
 
+# 3.0.0 understands voltage requests, but only 3.0.1+ sends a versioned OLED status.
+test hds-3.0.0-heartbeat-does-not-start-probe {} -setup setupHds -body {
+	::hds_sleep::subscribed ble1
+	hdsFrame 030a03ffff000a
+	set probe [nextHdsWrite]
+	hdsFrame 03220025000004
+	list $probe [::hds_sleep::supportsSoftSleep] [::hds_sleep::setIntent 1] [nextHdsWrite]
+} -result {none 0 0 none}
+
+test hds-3.0.1-status-requires-voltage-reply {} -setup setupHds -body {
+	::hds_sleep::subscribed ble1
+	hdsFrame 030a0000500301
+	set probe [nextHdsWrite]
+	set beforeReply [::hds_sleep::supportsSoftSleep]
+	hdsFrame 03220025000004
+	list $probe $beforeReply [::hds_sleep::supportsSoftSleep] [::hds_sleep::setIntent 1] [nextHdsWrite]
+} -result {03220000000021 0 1 1 030a040100000c}
+
 test soft-sleep-needs-live-probe-and-major {} -setup setupHds -body {
 	hdsFrame 030a0000640310
 	set beforeSubscription [nextHdsWrite]
