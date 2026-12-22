@@ -47,4 +47,8 @@ test format-1 {a v2 profile is spotted by content, a legacy profile is not} -bod
         [looks_like_json {[{"a": 1}]}] [looks_like_json $legacy] [looks_like_json ""]
 } -result {1 1 1 0 0}
 
+test format-2 {a v2 profile saved with a UTF-8 byte order mark is still spotted} -body {
+    looks_like_json "\uFEFF$json_file"
+} -result 1
+
 cleanupTests

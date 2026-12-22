@@ -1427,7 +1427,7 @@ proc valid_setting_key {k} {
 # file is a Tcl "key value" list whose first key never needs bracing, so only
 # JSON ever starts with { or [.
 proc looks_like_json {contents} {
-    return [expr {[string index [string trimleft $contents] 0] in [list "\{" "\["]}]
+    return [expr {[string index [string trimleft $contents "\uFEFF \t\r\n"] 0] in [list "\{" "\["]}]
 }
 
 # ponytail: prune, not repair -- a key that is not a setting name carries no

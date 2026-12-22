@@ -96,4 +96,10 @@ test import-2 {junk and non-profile JSON are refused, not half-loaded} -body {
          [::profile::v2_json_to_legacy {{"title": "No steps", "steps": []}}]
 } -result {{} {} {}}
 
+test import-3 {a v2 profile saved with a UTF-8 byte order mark imports} -body {
+    set json "\uFEFF{\"title\": \"BOM\", \"steps\": \[{\"name\": \"fill\"}\]}"
+    array set p [::profile::v2_json_to_legacy $json]
+    list $p(profile_title) [llength $p(advanced_shot)]
+} -result {BOM 1}
+
 cleanupTests
