@@ -1,4 +1,4 @@
-advanced_shot {{exit_if 0 flow 8.0 volume 100 max_flow_or_pressure_range 1.0 transition fast popup {} exit_flow_under 0 temperature 83.5 weight 0.0 name {preinfusion start} pressure 8.0 pump pressure sensor coffee exit_type pressure_over exit_flow_over 6 exit_pressure_over 4.50 max_flow_or_pressure 0 exit_pressure_under 0 seconds 2} {exit_if 1 flow 8.0 volume 100 max_flow_or_pressure_range 1.0 transition fast exit_flow_under 0 temperature 83.5 weight 0.0 name preinfusion pressure 8.0 pump pressure sensor coffee exit_type pressure_over exit_flow_over 6 exit_pressure_over 4.50 max_flow_or_pressure 0 seconds 20.00 exit_pressure_under 0} {exit_if 1 flow 0 volume 100 max_flow_or_pressure_range 1.0 transition fast exit_flow_under 0 temperature 67.5 name {dynamic bloom} pressure 6.0 sensor coffee pump flow exit_type pressure_under exit_flow_over 6 max_flow_or_pressure 0 exit_pressure_over 11 seconds 40.00 exit_pressure_under 2.20} {exit_if 1 flow 2.2 volume 100 max_flow_or_pressure_range 3.0 transition fast exit_flow_under 0 temperature 74.5 name {6 bar} pressure 6.0000000000000036 sensor coffee pump pressure exit_type flow_under exit_flow_over 6 max_flow_or_pressure 1.0 exit_pressure_over 11 seconds 60.00 exit_pressure_under 0}}
+advanced_shot {{exit_if 1 flow 8.0 volume 100 max_flow_or_pressure_range 1.0 transition fast exit_flow_under 0 temperature 83.5 weight 0.0 name preinfusion pressure 8.0 pump pressure sensor coffee exit_type pressure_over exit_flow_over 6 exit_pressure_over 4.50 max_flow_or_pressure 0 seconds 20.00 exit_pressure_under 0} {exit_if 1 flow 0 volume 100 max_flow_or_pressure_range 1.0 transition fast exit_flow_under 0 temperature 67.5 name {dynamic bloom} pressure 6.0 sensor coffee pump flow exit_type pressure_under exit_flow_over 6 max_flow_or_pressure 0 exit_pressure_over 11 seconds 40.00 exit_pressure_under 2.20} {exit_if 1 flow 2.2 volume 100 max_flow_or_pressure_range 3.0 transition fast exit_flow_under 0 temperature 74.5 name {6 bar} pressure 6.0000000000000036 sensor coffee pump pressure exit_type flow_under exit_flow_over 6 max_flow_or_pressure 1.0 exit_pressure_over 11 seconds 60.00 exit_pressure_under 0}}
 espresso_temperature_steps_enabled 0
 author Decent
 espresso_hold_time 15
@@ -30,7 +30,7 @@ profile_title {Extractamundo Dos!}
 profile_language en
 preinfusion_stop_pressure 4.0
 profile_hide 0
-final_desired_shot_volume_advanced_count_start 2
+final_desired_shot_volume_advanced_count_start 1
 beverage_type espresso
 maximum_pressure 0
 maximum_pressure_range_advanced 1.0

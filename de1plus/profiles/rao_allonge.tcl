@@ -1,4 +1,4 @@
-advanced_shot {{exit_if 0 flow 4.50 volume 500 max_flow_or_pressure_range 0.6 transition fast popup {} exit_flow_under 0 temperature 92.00 weight 0.0 pressure 0 name {hold at 4.5 ml/s} pump flow sensor coffee exit_flow_over 6 exit_pressure_over 11 max_flow_or_pressure 8.6 seconds 2 exit_pressure_under 0} {exit_if 0 flow 4.50 volume 500 max_flow_or_pressure_range 0.6 transition fast exit_flow_under 0 temperature 92.00 pressure 0 name {hold at 4.5 ml/s} sensor coffee pump flow exit_flow_over 6 max_flow_or_pressure 8.6 exit_pressure_over 11 seconds 60.00 exit_pressure_under 0}}
+advanced_shot {{exit_if 0 flow 4.50 volume 500 max_flow_or_pressure_range 0.6 transition fast exit_flow_under 0 temperature 92.00 pressure 0 name {hold at 4.5 ml/s} sensor coffee pump flow exit_flow_over 6 max_flow_or_pressure 8.6 exit_pressure_over 11 seconds 60.00 exit_pressure_under 0}}
 author Decent
 read_only 1
 espresso_hold_time 10

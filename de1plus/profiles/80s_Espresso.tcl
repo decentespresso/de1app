@@ -1,4 +1,4 @@
-advanced_shot {{exit_if 0 flow 7.5 volume 0 max_flow_or_pressure_range 0.6 transition fast popup {} exit_flow_under 0 temperature 82.0 weight 0 name {preinfusion start} pressure 1 sensor coffee pump flow exit_type pressure_over exit_flow_over 6 exit_pressure_over 3.8 max_flow_or_pressure 0 exit_pressure_under 0 seconds 2} {exit_if 1 flow 7.5 volume 0 max_flow_or_pressure_range 0.6 transition fast popup {} exit_flow_under 0 temperature 82.0 weight 0 name preinfusion pressure 1 pump flow sensor coffee exit_type pressure_over exit_flow_over 6 exit_pressure_over 3.8 max_flow_or_pressure 0 exit_pressure_under 0 seconds 6} {volume 0 exit_if 0 max_flow_or_pressure_range 0.6 transition fast exit_flow_under 0 temperature 80.0 weight 0 name {rise and hold} pressure 7.8 sensor coffee pump pressure exit_flow_over 0 exit_pressure_over 0 max_flow_or_pressure 0 exit_pressure_under 0 seconds 4.00} {volume 0 exit_if 0 max_flow_or_pressure_range 0.6 transition smooth exit_flow_under 0 temperature 72.0 weight 0 name decline pressure 5.0 sensor coffee pump pressure exit_flow_over 6 exit_pressure_over 0 max_flow_or_pressure 0 exit_pressure_under 0 seconds 50.00}}
+advanced_shot {{exit_if 1 flow 7.5 volume 0 max_flow_or_pressure_range 0.6 transition fast popup {} exit_flow_under 0 temperature 82.0 weight 0 name preinfusion pressure 1 pump flow sensor coffee exit_type pressure_over exit_flow_over 6 exit_pressure_over 3.8 max_flow_or_pressure 0 exit_pressure_under 0 seconds 6} {volume 0 exit_if 0 max_flow_or_pressure_range 0.6 transition fast exit_flow_under 0 temperature 80.0 weight 0 name {rise and hold} pressure 7.8 sensor coffee pump pressure exit_flow_over 0 exit_pressure_over 0 max_flow_or_pressure 0 exit_pressure_under 0 seconds 4.00} {volume 0 exit_if 0 max_flow_or_pressure_range 0.6 transition smooth exit_flow_under 0 temperature 72.0 weight 0 name decline pressure 5.0 sensor coffee pump pressure exit_flow_over 6 exit_pressure_over 0 max_flow_or_pressure 0 exit_pressure_under 0 seconds 50.00}}
 author Decent
 beverage_type espresso
 espresso_decline_time 47
@@ -12,7 +12,7 @@ espresso_temperature_3 72.0
 espresso_temperature_steps_enabled 1
 final_desired_shot_volume 30.0
 final_desired_shot_volume_advanced 0
-final_desired_shot_volume_advanced_count_start 1
+final_desired_shot_volume_advanced_count_start 0
 final_desired_shot_weight 36
 final_desired_shot_weight_advanced 36
 flow_profile_decline 1.2
