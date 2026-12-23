@@ -102,4 +102,68 @@ test import-3 {a v2 profile saved with a UTF-8 byte order mark imports} -body {
     list $p(profile_title) [llength $p(advanced_shot)]
 } -result {BOM 1}
 
+# select_profile must check a file before it changes anything: a refused file
+# used to reset the profile type, notes and limits, record the bad file as
+# profile_filename and send the result to the DE1.
+proc load_procs {path names} {
+    set f [open $path]; set text [read $f]; close $f
+    set command ""
+    foreach line [split $text \n] {
+        append command $line \n
+        if {![info complete $command]} {continue}
+        if {[regexp {^\s*proc\s+(\S+)} $command -> name] && $name in $names} {
+            uplevel #0 $command
+        }
+        set command ""
+    }
+}
+load_procs [file join $root de1plus utils.tcl] {valid_setting_key looks_like_json}
+load_procs [file join $root de1plus vars.tcl] {read_profile_contents load_settings_vars select_profile profile_has_not_changed_set}
+set ::datadir [file join [::tcltest::temporaryDirectory] select-profile-data]
+file mkdir [file join $::datadir profiles]
+proc data_directory {} {return $::datadir}
+proc translate_toast {s} {return $s}
+proc popup {s} {lappend ::popups $s}
+proc retranslate_current_profile {} {}
+proc update_onscreen_variables {args} {}
+proc update_de1_explanation_chart {args} {}
+proc send_de1_settings_soon {} {lappend ::sent [array get ::settings]}
+proc ::profile::apply_default_flow_limit_to_pressure_steps {} {}
+proc ::profile::sync_from_legacy {} {}
+proc write_profile {name contents} {
+    set f [open [file join $::datadir profiles $name.tcl] wb]
+    puts -nonewline $f [encoding convertto utf-8 $contents]
+    close $f
+}
+write_profile good {profile_title Good settings_profile_type settings_2b profile_notes {Good notes} maximum_flow 6 advanced_shot {}}
+write_profile junk {{"not": "a profile"}}
+
+test refused-1 {a refused file leaves the loaded profile exactly as it was} -setup {
+    unset -nocomplain ::settings
+    set ::popups {}; set ::sent {}
+    select_profile good
+    set before [lsort -stride 2 [array get ::settings]]
+    set ::sent {}
+} -body {
+    set result [select_profile junk]
+    list $result [expr {[lsort -stride 2 [array get ::settings]] eq $before}] \
+        $::settings(profile_filename) $::settings(settings_profile_type) \
+        [llength $::sent] $::popups
+} -result {-1 1 good settings_2b 0 {{That preset file could not be read}}}
+
+test refused-2 {load_settings_vars reports a refused file and changes nothing} -setup {
+    unset -nocomplain ::settings
+    array set ::settings {settings_profile_type settings_2c profile_title Old}
+    set ::popups {}
+} -body {
+    list [load_settings_vars [file join $::datadir profiles junk.tcl]] [lsort -stride 2 [array get ::settings]]
+} -result {0 {profile_title Old settings_profile_type settings_2c}}
+
+test refused-3 {a good file still loads} -setup {
+    unset -nocomplain ::settings
+} -body {
+    list [load_settings_vars [file join $::datadir profiles good.tcl]] $::settings(profile_title) $::settings(settings_profile_type)
+} -result {1 Good settings_2b}
+
+file delete -force $::datadir
 cleanupTests
