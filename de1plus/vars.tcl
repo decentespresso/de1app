@@ -3188,6 +3188,17 @@ proc select_profile { profile } {
 
 
 	set fn "[data_directory]/profiles/${profile}.tcl"
+	if {[file exists $fn] != 1} {
+		return "-1"
+	}
+
+	# Check the file before touching ::settings: a refused file (JSON that is not
+	# a usable profile) must leave the loaded profile exactly as it was.
+	if {![read_profile_contents $fn profile_contents]} {
+		catch {popup [translate_toast "That preset file could not be read"]}
+		return "-1"
+	}
+
 	set ::settings(profile) $profile
 	set ::settings(profile_notes) ""
 	set ::settings(advanced_shot_tcl) ""
@@ -3212,10 +3223,9 @@ proc select_profile { profile } {
 	# 
 	unset -nocomplain ::settings(profile_video_help)
 
-	if {[file exists $fn] != 1} {
+	if {![load_settings_vars $fn]} {
 		return "-1"
 	}
-	load_settings_vars $fn
 
 	set ::settings(profile_filename) $profile
 
@@ -3503,10 +3513,38 @@ proc profile_has_not_changed_set args {
 	set ::settings(profile_has_changed) 0
 }
 
+# Read a profile file into the variable named varname as a legacy key/value
+# list. The format is decided by content, not by the file name: a v2 (JSON)
+# profile saved or renamed as .tcl in profiles/ is the common way this goes
+# wrong, so it is converted on the fly. Returns 0, and sets nothing else, when
+# the file is JSON that is not a usable v2 profile.
+proc read_profile_contents {fn varname} {
+	upvar 1 $varname profile_contents
+	set profile_contents ""
+	catch {set profile_contents [encoding convertfrom utf-8 [read_binary_file $fn]]}
+	if {[looks_like_json $profile_contents]} {
+		set converted [::profile::v2_json_to_legacy $profile_contents]
+		if {$converted eq ""} {
+			msg -ERROR "read_profile_contents: '$fn' is JSON but not a usable v2 profile; ignoring it"
+			return 0
+		}
+		msg -NOTICE "read_profile_contents: '$fn' is a v2 (JSON) profile, imported as an advanced profile"
+		set profile_contents $converted
+	}
+	return 1
+}
+
+# Returns 1 when the profile was loaded, 0 when the file was refused; a refused
+# file leaves ::settings untouched.
 proc load_settings_vars {fn} {
 
 
 	msg -NOTICE "load_settings_vars $fn"
+
+	if {![read_profile_contents $fn profile_contents]} {
+		catch {popup [translate_toast "That preset file could not be read"]}
+		return 0
+	}
 
 	# default to no temp steps, so as to migrate older profiles that did not have this setting, and not accidentally enble this feature on them
 	unset -nocomplain ::settings(espresso_temperature_steps_enabled) 
@@ -3517,24 +3555,6 @@ proc load_settings_vars {fn} {
 	#error "load_settings_vars"
 	# set the default profile type to use, this can be over-ridden by the saved profile
 	set ::settings(settings_profile_type) "settings_2a"
-
-
-	# Decide by content, not by the file name: a v2 (JSON) profile saved or
-	# renamed as .tcl in profiles/ is the common way this goes wrong. Convert it
-	# on the fly so the import just works; only genuinely unusable JSON is
-	# refused.
-	set profile_contents ""
-	catch {set profile_contents [encoding convertfrom utf-8 [read_binary_file $fn]]}
-	if {[looks_like_json $profile_contents]} {
-		set converted [::profile::v2_json_to_legacy $profile_contents]
-		if {$converted eq ""} {
-			msg -ERROR "load_settings_vars: '$fn' is JSON but not a usable v2 profile; ignoring it"
-			catch {popup [translate_toast "That preset file could not be read"]}
-			return
-		}
-		msg -NOTICE "load_settings_vars: '$fn' is a v2 (JSON) profile, imported as an advanced profile"
-		set profile_contents $converted
-	}
 
 	catch {
 		foreach {k v} $profile_contents {
@@ -3611,7 +3631,7 @@ proc load_settings_vars {fn} {
 	set ::setting(disable_long_press) 1
 
 	update_de1_explanation_chart
-
+	return 1
 }
 
 proc save_settings_vars {fn varlist} {
