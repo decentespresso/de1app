@@ -106,6 +106,33 @@ test soft-sleep-needs-live-probe-and-major {} -setup setupHds -body {
 	list $beforeSubscription $oldMajor $probe $noEvidence [nextHdsWrite] [::hds_sleep::isQuiet ble1]
 } -result {none none 03220000000021 0 030a040100000c 1}
 
+test early-sleep-is-scoped-to-the-selected-scale-and-current-intent {} -setup setupHds -body {
+	set results {}
+	foreach scenario {wake other disabled legacy} {
+		::hds_sleep::connected 0 ""
+		set ::de1(scale_device_handle) 0
+		set ::settings(keep_scale_on) 1
+		set ::settings(scale_bluetooth_address) a1
+		scale_sleep_display
+		switch $scenario {
+			wake {::hds_sleep::setIntent 0}
+			other {set ::settings(scale_bluetooth_address) B2}
+			disabled {set ::settings(keep_scale_on) 0}
+		}
+		set ::de1(scale_device_handle) ble1
+		::hds_sleep::connected ble1 $::settings(scale_bluetooth_address)
+		if {$scenario eq "legacy"} {
+			::hds_sleep::subscribed ble1
+			hdsFrame 030a03ffff000a
+			hdsFrame 03220029000008
+		} else {
+			proveHds
+		}
+		lappend results [nextHdsWrite] [::hds_sleep::isQuiet ble1]
+	}
+	set results
+} -result {none 0 none 0 none 0 none 0}
+
 test wake-requires-exit-ack-and-post-dispatch-status {} -setup setupHds -body {
 	proveHds
 	::hds_sleep::setIntent 1

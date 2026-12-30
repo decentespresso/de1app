@@ -179,7 +179,7 @@ source [file join $appDir bluetooth.tcl]
 
 proc ::device::scale::process_weight_update {weight eventTime} {}
 
-proc setupHdsQueue {} {
+proc configureHdsQueue {} {
 	resetQueues
 	set ::de1(suuid_decentscale) fff0
 	set ::de1(cuuid_decentscale_read) fff4
@@ -189,6 +189,10 @@ proc setupHdsQueue {} {
 	set ::cinstance(fff4) 1
 	set ::cinstance(36f5) 2
 	array set ::settings {scale_bluetooth_address A1 keep_scale_on 1 enable_fluid_ounces 0}
+}
+
+proc setupHdsQueue {} {
+	configureHdsQueue
 	::hds_sleep::connected ble1 A1
 	::hds_sleep::subscribed ble1
 	hdsQueueFrame ble1 030a0000640310
@@ -282,5 +286,35 @@ test scale-ble-softsleep-queued-entry-pauses-readiness-and-can-be-canceled {} -s
 	::hds_sleep::connected 0 ""
 	resetQueues
 } -result {1 {enterQueued 0 0} False 0 1 {scale_reporting scale_reporting} {{ble1 03220000000021} {ble1 030a03ffff000a} {ble1 030a0101000108}}}
+
+test scale-ble-sleep-before-first-link-requires-confirmed-wake-and-new-weight {} -setup configureHdsQueue -body {
+	::hds_sleep::connected 0 ""
+	set ::de1(scale_device_handle) 0
+	scale_sleep_display
+	set ::de1(scale_device_handle) ble1
+	::hds_sleep::connected ble1 A1
+	decentscale_start_notifications
+	ble_queue_ack ble1 descriptor w fff4 2902
+	decentscale_confirm_notifications ble1 [binary decode hex 0100]
+	hdsQueueAck ble1 030a0101000108
+	hdsQueueFrame ble1 030a001aff0320
+	hdsQueueAck ble1 03220000000021
+	hdsQueueFrame ble1 03220029000008
+	hdsQueueAck ble1 030a040100000c
+	set asleep $::hds_sleep::phase
+	scale_wake_display
+	hdsQueueAck ble1 030a040000000d
+	hdsQueueAck ble1 030a0101000108
+	set ignored [::device::scale::process_decentscale_weight_update ble1 0xCE 2.6 100]
+	hdsQueueFrame ble1 030a001aff0320
+	set before [::device::scale::is_operational]
+	::device::scale::process_decentscale_weight_update ble1 0xCE 2.7 101
+	list $asleep $ignored $::hds_sleep::phase $before [::device::scale::is_operational] \
+		[lmap packet $::packets {lindex $packet 1}]
+} -cleanup {
+	::device::scale::_watchdog_cancel
+	::hds_sleep::connected 0 ""
+	resetQueues
+} -result {asleep False awakeConfirmed 0 1 {030a0101000108 03220000000021 030a040100000c 030a040000000d 030a0101000108}}
 
 cleanupTests

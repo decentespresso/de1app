@@ -110,6 +110,12 @@ proc ::hds_sleep::setIntent {sleeping} {
 	variable exitRequired
 	variable phase
 	variable wakeLinks
+	# StateInfo can report Sleep before the first scale connection. Scope the
+	# intent to the selected peer; connected clears it if a different peer wins.
+	if {$address eq "" && $sleeping && $::android && $::settings(scale_type) eq "decentscale"
+		&& $::settings(keep_scale_on) == 1} {
+		set address [string toupper $::settings(scale_bluetooth_address)]
+	}
 	if {$address eq "" || $address ne [string toupper $::settings(scale_bluetooth_address)]} {return 0}
 	if {$sleeping && $::settings(keep_scale_on) != 1} {return 0}
 	if {$sleeping} {
@@ -284,7 +290,10 @@ proc ::hds_sleep::notification {link payload} {
 	if {$opcode == 0x22} {
 		if {$probe ne "sent" || $battery != 0 || $version != 0 || ($model ^ $opcode ^ $high ^ $low) != $check} {return}
 		set probe accepted
-		if {$wantsSleep && !$exitRequired && [supportsSoftSleep]} {queueEnter}
+		if {$wantsSleep && !$exitRequired && [supportsSoftSleep]} {
+			# The selected scale or power setting may have changed during discovery.
+			if {![setIntent 1]} {set wantsSleep 0}
+		}
 	} elseif {$opcode == 0x0A} {
 		set tens [expr {$version >> 4}]
 		set units [expr {$version & 0x0F}]
