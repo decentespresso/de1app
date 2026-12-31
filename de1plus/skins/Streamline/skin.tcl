@@ -5325,16 +5325,16 @@ proc streamline_entry_page_setup {} {
 	dui aspect set -theme streamline -type dbutton outline $::data_card_background_color
 	dui aspect set -theme streamline -type dbutton width 0
 
-	set ::streamline_data_entry_label_cancel [subst "CANCEL"]
-	dui add dbutton "streamline_entry streamline_entry_integer" 1640 65 1850 225 -tags streamline_plus_grind_btn_cancel -label $::streamline_data_entry_label_cancel  -command { page_show $::streamline_entry_return_to_page } 
+	set ::streamline_data_entry_label_cancel [string toupper [translate "Cancel"]]
+	dui add dbutton "streamline_entry streamline_entry_integer" 1640 65 1850 225 -tags streamline_plus_grind_btn_cancel -label $::streamline_data_entry_label_cancel -label_width 420  -command { page_show $::streamline_entry_return_to_page } 
 
 
 	# font color
 	dui aspect set -theme streamline -type dbutton fill $::data_card_confirm_button
 	dui aspect set -theme streamline -type dbutton outline $::data_card_confirm_button
 	dui aspect set -theme streamline -type dbutton label_fill $::data_card_confirm_button_text
-	set ::streamline_data_entry_label_confirm [subst "CONFIRM"]
-	dui add dbutton "streamline_entry streamline_entry_integer" 1970 65 2460 225 -tags streamline_plus_grind_btn_confirm -label $::streamline_data_entry_label_confirm  -command { streamline_entry_save_value ; page_show $::streamline_entry_return_to_page } 
+	set ::streamline_data_entry_label_confirm [string toupper [translate "Confirm"]]
+	dui add dbutton "streamline_entry streamline_entry_integer" 1970 65 2460 225 -tags streamline_plus_grind_btn_confirm -label $::streamline_data_entry_label_confirm -label_width 470  -command { streamline_entry_save_value ; page_show $::streamline_entry_return_to_page } 
 
 
 	# inside button color
